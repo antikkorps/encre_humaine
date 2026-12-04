@@ -16,6 +16,7 @@ import {
   listRelations,
   syncFieldOrder,
 } from "./api.ts";
+import { collectionTranslations } from "./reconcile-collections.ts";
 import { allCollections, type CollectionDef } from "./schema.ts";
 import { bootstrapSettings } from "./settings.ts";
 
@@ -37,6 +38,7 @@ function collectionMeta(def: CollectionDef): Json {
     ...(def.icon ? { icon: def.icon } : {}),
     ...(def.note ? { note: def.note } : {}),
     ...(def.color ? { color: def.color } : {}),
+    ...(def.label ? { translations: collectionTranslations(def.label) } : {}),
     ...(hasSort ? { sort_field: "sort" } : {}),
     ...(hasStatus
       ? { archive_field: "status", archive_value: "archived", unarchive_value: "draft" }

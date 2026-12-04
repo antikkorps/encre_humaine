@@ -331,7 +331,11 @@ collections:
       singleton: false
       sort: null
       sort_field: sort
-      translations: null
+      translations:
+        - language: fr-FR
+          plural: familles
+          singular: famille
+          translation: Familles du Laboratoire
       unarchive_value: draft
       versioning: false
     schema:
@@ -447,13 +451,17 @@ collections:
       icon: casino
       item_duplication_fields: null
       note: >-
-        Contenu éditorial des produits de la boutique (serious games & autres).
-        AUCUN prix/stock (→ Stripe). Lien stripe_product_id.
+        Outils du Laboratoire : ressources gratuites (contre un formulaire) et
+        produits payants. AUCUN prix (→ Stripe, lien stripe_product_id).
       preview_url: null
       singleton: false
       sort: null
       sort_field: sort
-      translations: null
+      translations:
+        - language: fr-FR
+          plural: outils
+          singular: outil
+          translation: Outils du Laboratoire
       unarchive_value: draft
       versioning: false
     schema:
@@ -499,9 +507,10 @@ collections:
       note: >-
         Ressources gratuites du Laboratoire demandées par formulaire. Liste en
         lecture seule ; la corbeille supprime définitivement (demande
-        d'effacement). Vous ne pouvez écrire qu'aux personnes dont la case «
-        Accepte d'être recontacté·e » est cochée. E-mail et prénom s'effacent
-        d'eux-mêmes après 12 mois.
+        d'effacement). N'écrivez qu'aux personnes dont la case « Accepte d'être
+        recontacté·e » est cochée : les autres ont donné leur adresse pour
+        recevoir la ressource, pas pour être sollicitées. E-mail et prénom
+        s'effacent d'eux-mêmes après 12 mois.
       preview_url: null
       singleton: false
       sort: null
@@ -527,14 +536,21 @@ collections:
       display_template: null
       group: null
       hidden: false
-      icon: download
+      icon: redeem
       item_duplication_fields: null
-      note: Lead magnets (guides/checklists). Fichier sur R2.
+      note: >-
+        Ne sert qu'à nommer le cadeau de bienvenue de la newsletter. Les
+        ressources à télécharger (gratuites ou payantes) se créent dans « Outils
+        du Laboratoire ».
       preview_url: null
       singleton: false
       sort: null
       sort_field: sort
-      translations: null
+      translations:
+        - language: fr-FR
+          plural: cadeaux de bienvenue
+          singular: cadeau de bienvenue
+          translation: Cadeau de bienvenue (newsletter)
       unarchive_value: draft
       versioning: false
     schema:
@@ -22365,7 +22381,9 @@ fields:
       group: null
       hidden: false
       interface: input
-      note: Lien vers Stripe (source des prix/stock)
+      note: >-
+        Produit payant seulement : identifiant du produit dans Stripe (prod_…).
+        Laisser vide pour un gratuit.
       options: null
       readonly: false
       required: false
@@ -26286,8 +26304,9 @@ fields:
       hidden: false
       interface: list
       note: >-
-        Familles d'outils : icône + titre + description + statut (ex. « En cours
-        de conception »)
+        ANCIEN emplacement des familles d'outils : elles vivent désormais dans
+        la collection « Familles du Laboratoire » (ce champ ne sert plus que si
+        elle est vide)
       options:
         fields:
           - field: icon
