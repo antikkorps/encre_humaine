@@ -23,8 +23,9 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      - name: Installer pnpm (aligné sur packageManager)
-        run: npm install -g pnpm@10.16.1
+      # « pnpm@x.y.z » lu dans package.json : une seule source, suivie par Renovate.
+      - name: Installer pnpm (version de packageManager)
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
 
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile

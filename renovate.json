@@ -12,6 +12,11 @@
   },
   "packageRules": [
     {
+      "description": "engines reste une plage (>=) : avec rangeStrategy pin et engine-strict, une version exacte ferait échouer toute installation",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
       "description": "Regroupe les mises à jour mineures/patch hors sécurité",
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "non-major dependencies"
