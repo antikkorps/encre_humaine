@@ -51,6 +51,11 @@ Un produit est dit **disponible** s'il est gratuit, ou payant avec la vente ouve
    seulement).
 5. **Autres outils de la même famille** (optionnel, masqué si vide).
 
+**Disposition** *(retour d'Éléonore, 2026-12-04)* : la `description` se lit **sous le
+visuel**, colonne de gauche ; titre, prix, puis formulaire ou achat à droite. On lit donc
+le résumé avant de saisir son e-mail. Sur mobile et dans l'ordre du document : titre et
+prix, visuel, description, formulaire ou achat, « Ce que contient l'outil ».
+
 ## `/laboratoire/confirmation`
 - Commande déjà enregistrée par le webhook → « Merci », récap et bouton **« Télécharger »**
   (décompte partagé avec le mail, cf. `05` §6).
