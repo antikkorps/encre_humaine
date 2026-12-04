@@ -7,6 +7,7 @@ import {
   mapSeo,
   mapStringList,
   mapTitledItems,
+  PHOTO_FIELDS,
   type RawSiteDefaults,
   str,
   type TitledItem,
@@ -100,9 +101,6 @@ export interface AboutContent {
   cta: { title: string; body: string | null; label: string };
   seo: ContentSeo;
 }
-
-/** Sous-champs demandés pour une photo expansée (dimensions natives + alt). */
-const PHOTO_FIELDS = ["id", "width", "height", "title", "description"] as const;
 
 /** Signature du sanitizer injecté (cf. `sanitizeRichText`). */
 type Sanitize = (html?: string | null) => string;

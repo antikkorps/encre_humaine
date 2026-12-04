@@ -120,6 +120,9 @@ export function fileAlt(ref: FileField): string {
   return str(ref.title) || str(ref.description);
 }
 
+/** Champs d'un fichier image à lire pour `mapPhoto` (ratio natif + texte alternatif). */
+export const PHOTO_FIELDS = ["id", "width", "height", "title", "description"] as const;
+
 export function mapPhoto(ref: FileField, assetBase: string): ContentPhoto | null {
   const url = fileUrl(ref, assetBase);
   if (!url) return null;

@@ -1,5 +1,6 @@
 import { readItems, readSingleton } from "@directus/sdk";
 import type Stripe from "stripe";
+import { type ContentPhoto, type FileField, mapPhoto, PHOTO_FIELDS } from "./content/_shared";
 import {
   LAB_PRODUCT_FIELDS,
   mapAccess,
@@ -32,7 +33,7 @@ export interface CatalogProductInput {
   access?: string | null;
   family?: unknown; // M2O `lab_families` expansé { slug, title }
   download_file?: unknown; // fichier expansé { id, type, filesize, filename_download }
-  images?: Array<{ directus_files_id: string | { id: string } | null }> | string[] | null;
+  images?: Array<{ directus_files_id: FileField }> | string[] | null;
 }
 
 /** Produit exposé au front. Les champs de prix sont `null` pour un gratuit. */
@@ -42,7 +43,7 @@ export interface ShopProduct {
   name: string;
   tagline: string | null;
   description: string | null;
-  images: string[];
+  images: ContentPhoto[];
   audience: string | null;
   featured: boolean;
   access: ProductAccess;
@@ -89,18 +90,22 @@ export function buildPriceMap(prices: Stripe.Price[]): Map<string, ActivePrice> 
   return map;
 }
 
-/** Construit les URLs d'assets Directus depuis la galerie d'images (jonction). */
-export function imageUrls(images: CatalogProductInput["images"], assetBase: string): string[] {
+/**
+ * Galerie d'images (jonction) → visuels avec leur ratio natif : la fiche les
+ * montre entiers, ce sont souvent des bandeaux à texte qu'un cadre rognerait.
+ */
+export function productImages(
+  images: CatalogProductInput["images"],
+  assetBase: string,
+): ContentPhoto[] {
   if (!Array.isArray(images)) return [];
-  const urls: string[] = [];
-  for (const img of images) {
-    if (typeof img === "string") continue; // id de jonction non résolu → ignoré
-    const ref = img.directus_files_id;
-    const fileId = typeof ref === "string" ? ref : ref?.id;
-    if (fileId) urls.push(`${assetBase}/assets/${fileId}`);
-  }
-  return urls;
+  return images
+    .map((img) => (typeof img === "string" ? null : mapPhoto(img.directus_files_id, assetBase)))
+    .filter((photo): photo is ContentPhoto => photo !== null);
 }
+
+/** Champs Directus de la galerie, partagés par le catalogue et la fiche. */
+export const PRODUCT_IMAGE_FIELDS = { images: [{ directus_files_id: [...PHOTO_FIELDS] }] };
 
 /**
  * Prix à retenir pour un outil : `null` pour un gratuit, le prix actif pour un
@@ -140,7 +145,7 @@ export function mergeCatalog(
       name: p.name ?? "",
       tagline: p.tagline,
       description: p.description,
-      images: imageUrls(p.images, assetBase),
+      images: productImages(p.images, assetBase),
       audience: p.audience,
       featured: p.featured,
       access: mapAccess(p.access),
@@ -204,7 +209,7 @@ export async function loadCatalog(): Promise<ShopProduct[]> {
           "featured",
           "stripe_product_id",
           "status",
-          { images: ["directus_files_id"] },
+          PRODUCT_IMAGE_FIELDS,
           ...LAB_PRODUCT_FIELDS,
         ],
         sort: ["sort"],

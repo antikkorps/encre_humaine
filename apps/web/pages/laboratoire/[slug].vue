@@ -30,6 +30,16 @@ const productFileLabel = computed(() => fileLabel(product.value?.file));
 
 // Galerie : visuel principal sélectionnable au clavier (boutons) ; pas de lightbox (phase 2).
 const activeImage = ref(0);
+const mainImage = computed(() => product.value?.images[activeImage.value] ?? null);
+// Visuel servi ENTIER à son ratio natif (jamais de cadre qui rogne), place
+// réservée par width/height (CLS). Une couverture portrait est plafonnée en
+// hauteur sur un fond clair pour ne pas repousser la description hors écran.
+const mainImageSize = computed(() =>
+  naturalSize(mainImage.value ?? { width: null, height: null }, 800),
+);
+const mainIsPortrait = computed(
+  () => !!mainImage.value && imageFrame(mainImage.value) === "portrait",
+);
 
 // Achat direct (panier minimal mono-produit, docs/05 §3). Aucun prix transporté.
 const quantity = ref(1);
@@ -57,7 +67,7 @@ useSeoMeta({
   description: () => product.value?.seo.description ?? product.value?.tagline ?? undefined,
   ogTitle: () => product.value?.name ?? siteName,
   ogDescription: () => product.value?.seo.description ?? product.value?.tagline ?? undefined,
-  ogImage: () => product.value?.images[0] ?? product.value?.seo.ogImage ?? undefined,
+  ogImage: () => product.value?.images[0]?.url ?? product.value?.seo.ogImage ?? undefined,
   ogType: "website",
   robots: () => (product.value?.seo.noIndex ? "noindex, nofollow" : undefined),
 });
@@ -73,7 +83,7 @@ if (product.value) {
           "@context": "https://schema.org",
           "@type": "Product",
           name: p.name,
-          ...(p.images.length ? { image: p.images } : {}),
+          ...(p.images.length ? { image: p.images.map((img) => img.url) } : {}),
           ...(p.tagline ? { description: p.tagline } : {}),
           offers: {
             "@type": "Offer",
@@ -144,17 +154,18 @@ if (product.value) {
       <!-- Galerie, puis description -->
       <div data-part="visuel" class="md:col-start-1 md:row-span-2 md:row-start-1">
         <NuxtImg
-          v-if="product.images.length"
-          :src="product.images[activeImage]"
-          :alt="product.name"
-          width="800"
-          height="600"
-          fit="cover"
+          v-if="mainImage"
+          :src="mainImage.url"
+          :alt="mainImage.alt || product.name"
+          :width="mainImageSize.width"
+          :height="mainImageSize.height"
+          fit="inside"
           format="webp"
           sizes="100vw md:50vw lg:560px"
           preload
           fetchpriority="high"
-          class="aspect-[4/3] w-full rounded-3xl border border-ink/5 object-cover shadow-soft"
+          class="rounded-3xl border border-ink/5 shadow-soft"
+          :class="mainIsPortrait ? 'mx-auto h-auto max-h-[36rem] w-auto bg-white p-6' : 'h-auto w-full'"
         />
         <div
           v-else
@@ -164,7 +175,7 @@ if (product.value) {
           <OctopusLogo class="h-24 w-24" />
         </div>
         <ul v-if="product.images.length > 1" class="mt-3 flex flex-wrap gap-2">
-          <li v-for="(img, i) in product.images" :key="img">
+          <li v-for="(img, i) in product.images" :key="img.url">
             <button
               type="button"
               class="overflow-hidden rounded-xl border-2 transition-colors"
@@ -173,7 +184,7 @@ if (product.value) {
               :aria-pressed="i === activeImage"
               @click="activeImage = i"
             >
-              <NuxtImg :src="img" :alt="`${product.name} — visuel ${i + 1}`" width="72" height="72" fit="cover" format="webp" sizes="72px" class="h-16 w-16 object-cover" />
+              <NuxtImg :src="img.url" :alt="`${product.name} — visuel ${i + 1}`" width="72" height="72" fit="inside" format="webp" sizes="72px" class="h-16 w-16 bg-white object-contain" />
             </button>
           </li>
         </ul>
