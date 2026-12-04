@@ -52,6 +52,16 @@ Deux familles de contenu, deux traitements :
 - `og_image` (fallback : `site_settings.default_og_image`)
 - `no_index` (booléen, défaut false)
 
+**Jamais d'identifiant technique à l'écran** *(retour d'Éléonore, 2026-12-04)* :
+- une collection choisie depuis une autre (`lab_families`, `testimonials`, `articles`,
+  `resources`, `article_categories`) déclare un **gabarit d'affichage** (`displayTemplate`
+  dans `schema.ts`, ex. `{{title}}`) : c'est lui que montrent la liste déroulante et la
+  colonne de la relation ;
+- un champ fichier s'affiche par le **nom du fichier** dans les listes, un champ image par
+  sa **vignette**.
+
+Les deux se rattrapent par `reconcile` sur une instance existante.
+
 ---
 
 ## 4. Singletons (champs)
