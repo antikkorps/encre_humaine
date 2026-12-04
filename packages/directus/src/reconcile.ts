@@ -21,8 +21,9 @@ import { allCollections } from "./schema.ts";
 //    enrichir la liste d'icônes ne passe donc QUE par ici. schema.ts fait foi —
 //    `fields.subField` produit la même forme à la création et à la réconciliation.
 
-// 4) Nom, note, icône et gabarit d'affichage des COLLECTIONS qui déclarent un
-//    `label` ou un `displayTemplate` : voir reconcile-collections.ts.
+// 4) Nom, note et icône des COLLECTIONS qui déclarent un `label`, et gabarit
+//    d'affichage de celles qui déclarent un `displayTemplate` : voir
+//    reconcile-collections.ts et meta-patch.ts.
 
 // 5) Affichage des champs FICHIER dans les listes (nom du fichier ou vignette,
 //    au lieu de l'identifiant) : voir reconcile-file-displays.ts.

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./schema": "./src/schema.gen.ts",
-    "./schema-def": "./src/schema.ts"
+    "./schema-def": "./src/schema.ts",
+    "./meta-patch": "./src/meta-patch.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

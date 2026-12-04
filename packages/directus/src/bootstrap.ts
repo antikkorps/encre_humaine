@@ -16,7 +16,7 @@ import {
   listRelations,
   syncFieldOrder,
 } from "./api.ts";
-import { collectionTranslations } from "./reconcile-collections.ts";
+import { collectionTranslations } from "./meta-patch.ts";
 import { allCollections, type CollectionDef } from "./schema.ts";
 import { bootstrapSettings } from "./settings.ts";
 
