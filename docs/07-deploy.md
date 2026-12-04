@@ -165,6 +165,12 @@ publiés, 5 offres, 9 messages, 3 abonnés, contenu éditorial intact.
 ## 7. Images Docker
 
 - **web** : build multi-stage, `pnpm` (workspaces), preset Nitro `node-server`. Image finale = `.output/` sur Node slim, non-root, port interne. Healthcheck HTTP.
+  - **Un dossier de fichiers par build** : `app.buildAssetsDir = /_nuxt/<horodatage du build>/`.
+    Vite peut changer le contenu d'un `/_nuxt/*.js` sans changer son nom ; servi `immutable`
+    pendant un an, l'ancien restait dans le cache de Cloudflare **et des navigateurs**, son
+    empreinte SRI ne correspondait plus et la page tombait en « 500 » (incident du 2026-12-04).
+    Une adresse neuve à chaque build rend toute purge inutile. Coût : les scripts sont
+    retéléchargés après chaque déploiement.
 - **directus**, **postgres**, **umami** : images officielles **pinnées** (politique 30 j).
 - Caddy : image custom (module cloudflare) pinnée.
 

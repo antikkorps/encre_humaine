@@ -23,6 +23,14 @@ const devCmsOrigin =
     ? [new URL(process.env.DIRECTUS_PUBLIC_URL).origin]
     : [];
 
+// Un dossier de fichiers /_nuxt/ PAR BUILD. Vite peut changer le contenu d'un
+// fichier sans changer son nom ; servi `immutable` pendant un an, l'ancien
+// restait alors dans le cache de Cloudflare ET des navigateurs, son empreinte
+// SRI ne correspondait plus et la page tombait en « 500 » (incident du
+// 2026-12-04). Avec une adresse neuve à chaque build, aucun cache ne peut plus
+// resservir un ancien fichier. Le préfixe /_nuxt/ reste (middleware coming-soon).
+const assetsBuild = Date.now().toString(36);
+
 // docs/00-global.md (SEO/perf/a11y) + docs/06 (sécurité) + docs/07 (env).
 // FR uniquement, SSG/ISR par défaut, hydratation minimale.
 export default defineNuxtConfig({
@@ -197,6 +205,7 @@ export default defineNuxtConfig({
   vite: { plugins: [tailwindcss()] },
 
   app: {
+    buildAssetsDir: `/_nuxt/${assetsBuild}/`,
     head: {
       htmlAttrs: { lang: "fr-FR" },
       // Le titre de la page est servi TEL QUEL. Sans ça, nuxt-seo-utils applique
