@@ -112,9 +112,37 @@ if (product.value) {
       <NuxtLink to="/laboratoire" class="underline-offset-2 hover:underline">← Le Laboratoire</NuxtLink>
     </nav>
 
-    <div class="grid gap-10 md:grid-cols-2">
-      <!-- Galerie -->
-      <div>
+    <div class="grid items-start gap-x-10 gap-y-6 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+      <!-- Ordre du document = ordre de lecture : titre, visuel et description,
+           puis formulaire ou achat. La description se lit donc AVANT de saisir
+           son e-mail (retour d'Éléonore, 2026-12-04). Sur grand écran, la grille
+           replace le visuel et la description à gauche, sur les deux rangées. -->
+      <div data-part="titre" class="md:col-start-2 md:row-start-1">
+        <p
+          v-if="product.family"
+          class="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-accent"
+        >
+          {{ product.family.title }}
+        </p>
+        <h1 class="font-display text-4xl font-bold text-ink">{{ product.name }}</h1>
+        <p v-if="product.tagline" class="mt-3 text-lg leading-relaxed text-ink/70">
+          <AccentText :text="product.tagline" />
+        </p>
+
+        <p class="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span class="font-display text-3xl font-bold text-teal-700">
+            {{ isFree ? "Gratuit" : priceLabel }}
+          </span>
+          <span v-if="productFileLabel" class="text-sm text-ink/55">{{ productFileLabel }}</span>
+        </p>
+        <!-- Franchise en base de TVA (docs/06 §4, ADR #4) — près du prix. -->
+        <p v-if="!isFree" class="mt-1 text-xs text-ink/45">
+          TVA non applicable, art. 293 B du CGI.
+        </p>
+      </div>
+
+      <!-- Galerie, puis description -->
+      <div data-part="visuel" class="md:col-start-1 md:row-span-2 md:row-start-1">
         <NuxtImg
           v-if="product.images.length"
           :src="product.images[activeImage]"
@@ -149,32 +177,21 @@ if (product.value) {
             </button>
           </li>
         </ul>
+
+        <!-- Description (rich text assaini) -->
+        <RichText
+          v-if="product.descriptionHtml"
+          :html="product.descriptionHtml"
+          data-part="description"
+          class="mt-8"
+        />
       </div>
 
-      <!-- Infos + achat -->
-      <div>
-        <p
-          v-if="product.family"
-          class="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-accent"
-        >
-          {{ product.family.title }}
-        </p>
-        <h1 class="font-display text-4xl font-bold text-ink">{{ product.name }}</h1>
-        <p v-if="product.tagline" class="mt-3 text-lg leading-relaxed text-ink/70">
-          <AccentText :text="product.tagline" />
-        </p>
-
-        <p class="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span class="font-display text-3xl font-bold text-teal-700">
-            {{ isFree ? "Gratuit" : priceLabel }}
-          </span>
-          <span v-if="productFileLabel" class="text-sm text-ink/55">{{ productFileLabel }}</span>
-        </p>
-
+      <div data-part="action" class="md:col-start-2 md:row-start-2">
         <!-- Ressource gratuite : le formulaire remplace l'achat (docs/05 §13.2). -->
         <div
           v-if="isFree"
-          class="mt-6 rounded-3xl border border-ink/5 bg-white p-6 shadow-soft sm:p-7"
+          class="rounded-3xl border border-ink/5 bg-white p-6 shadow-soft sm:p-7"
         >
           <h2 class="font-display text-lg font-semibold text-ink">Recevoir cette ressource</h2>
           <p class="mt-1 text-sm text-ink/65">
@@ -184,11 +201,8 @@ if (product.value) {
         </div>
 
         <template v-else>
-          <!-- Franchise en base de TVA (docs/06 §4, ADR #4) — près du prix. -->
-          <p class="mt-1 text-xs text-ink/45">TVA non applicable, art. 293 B du CGI.</p>
-
           <!-- Achat direct -->
-          <div class="mt-6 flex flex-wrap items-end gap-4">
+          <div class="flex flex-wrap items-end gap-4">
             <div>
               <label for="qty" class="block text-sm text-ink/60">Quantité</label>
               <input
@@ -214,9 +228,6 @@ if (product.value) {
             Le paiement n'a pas pu démarrer. Merci de réessayer dans un instant.
           </p>
         </template>
-
-        <!-- Description (rich text assaini) -->
-        <RichText v-if="product.descriptionHtml" :html="product.descriptionHtml" class="mt-8" />
 
         <!-- Caractéristiques du jeu -->
         <dl
