@@ -11,6 +11,12 @@ export type CollectionDef = {
   icon?: string;
   note?: string;
   color?: string;
+  /**
+   * Nom affiché dans le menu de l'admin. Sans lui, Directus dérive le nom de la
+   * clé technique (« Products », « Resources »), ce qui ne dit rien à l'éditrice.
+   * Appliqué à la création par `bootstrap`, rattrapé ensuite par `reconcile`.
+   */
+  label?: { name: string; singular: string; plural: string };
   /** Champs hors clé primaire (la pk uuid `id` est injectée par le bootstrap). */
   fields: f.Spec[];
 };
@@ -998,6 +1004,7 @@ const collections: CollectionDef[] = [
   {
     collection: "products",
     icon: "casino",
+    label: { name: "Outils du Laboratoire", singular: "outil", plural: "outils" },
     note: "Outils du Laboratoire : ressources gratuites (contre un formulaire) et produits payants. AUCUN prix (→ Stripe, lien stripe_product_id).",
     fields: [
       f.select("access", PRODUCT_ACCESS, {
@@ -1033,6 +1040,7 @@ const collections: CollectionDef[] = [
   {
     collection: "lab_families",
     icon: "category",
+    label: { name: "Familles du Laboratoire", singular: "famille", plural: "familles" },
     note: "Familles d'outils du Laboratoire : les cartes « Ce que vous trouverez » de /laboratoire. Un outil (produit) se range dans une famille.",
     fields: [
       f.select("icon", [...ICON_CHOICES], { half: true, note: "Icône de la carte" }),
@@ -1110,8 +1118,13 @@ const collections: CollectionDef[] = [
   },
   {
     collection: "resources",
-    icon: "download",
-    note: "Lead magnets (guides/checklists). Fichier sur R2.",
+    icon: "redeem",
+    label: {
+      name: "Cadeau de bienvenue (newsletter)",
+      singular: "cadeau de bienvenue",
+      plural: "cadeaux de bienvenue",
+    },
+    note: "Ne sert qu'à nommer le cadeau de bienvenue de la newsletter. Les ressources à télécharger (gratuites ou payantes) se créent dans « Outils du Laboratoire ».",
     fields: [
       f.input("title"),
       f.slug(),
