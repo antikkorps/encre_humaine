@@ -1,6 +1,12 @@
 import type { ContactLead, Order } from "@encre/db";
 import { Resend } from "resend";
 import type { OrderEmailer } from "./orders";
+import {
+  formatAmount,
+  newsletterConfirmationText,
+  orderConfirmationText,
+  orderLines,
+} from "./transactional-email-text";
 
 /**
  * Client Resend côté serveur — docs/03-api-contracts.md §1-3.
@@ -104,19 +110,7 @@ export async function sendNewsletterConfirmation(opts: {
     from: config.newsletterFrom,
     to: opts.email,
     subject: "Confirmez votre inscription — L'Encre Humaine",
-    text: [
-      opts.firstName ? `Bonjour ${opts.firstName},` : "Bonjour,",
-      "",
-      "Merci de votre intérêt pour la newsletter de L'Encre Humaine.",
-      "Pour finaliser votre inscription, confirmez votre adresse :",
-      "",
-      link,
-      "",
-      "Ce lien expire dans 30 jours. Si vous n'êtes pas à l'origine de cette",
-      "demande, ignorez simplement ce message.",
-      "",
-      "L'Encre Humaine",
-    ].join("\n"),
+    text: newsletterConfirmationText({ firstName: opts.firstName, link }),
   });
 }
 
@@ -148,19 +142,6 @@ export async function sendContactNotification(lead: ContactLead): Promise<void> 
   });
 }
 
-/** Formate un montant en centimes vers une chaîne lisible (ex. 2900 → 29,00 €). */
-function formatAmount(cents: number, currency: string): string {
-  const value = (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 });
-  return `${value} ${currency.toUpperCase() === "EUR" ? "€" : currency.toUpperCase()}`;
-}
-
-/** Récapitulatif texte des lignes d'une commande. */
-function orderLines(order: Order): string {
-  return order.items
-    .map((it) => `- ${it.quantity} × ${it.name} (${formatAmount(it.unitAmount, it.currency)})`)
-    .join("\n");
-}
-
 /**
  * Émetteur d'emails de commande branché sur Resend (docs/03 §1).
  * Contenu transactionnel sobre ; la mise en forme riche viendra avec les
@@ -177,25 +158,7 @@ export function resendOrderEmailer(): OrderEmailer {
         from,
         to: order.email,
         subject: "Votre commande — L'Encre Humaine",
-        text: [
-          order.name ? `Bonjour ${order.name},` : "Bonjour,",
-          "",
-          "Merci pour votre commande. Voici le récapitulatif :",
-          "",
-          orderLines(order),
-          "",
-          `Total : ${formatAmount(order.amountTotal, order.currency)}`,
-          order.amountShipping
-            ? `dont livraison : ${formatAmount(order.amountShipping, order.currency)}`
-            : "",
-          "",
-          "TVA non applicable, art. 293 B du CGI.",
-          "",
-          "Nous revenons vers vous pour l'expédition.",
-          "L'Encre Humaine",
-        ]
-          .filter((l) => l !== null)
-          .join("\n"),
+        text: orderConfirmationText(order),
       });
     },
 

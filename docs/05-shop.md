@@ -373,6 +373,10 @@ La logique d'inscription (étape 4) est **factorisée** avec la route newsletter
   `[texte](/lien)` acceptés, comme ailleurs : Éléonore peut y glisser une invitation à
   prendre rendez-vous, ce qui est permis puisque c'est le mail demandé.
 - Un texte par défaut est livré (bootstrap) ; Éléonore écrit le sien dans l'admin.
+- **Signature** « Eléonore - L'Encre Humaine », ajoutée par le code en bas du mail (après
+  les boutons) : la même sur tous les mails envoyés aux visiteurs (ressource gratuite,
+  diagnostic, confirmation de la lettre, confirmation de commande). Elle ne se saisit pas
+  dans `free_mail_body`.
 - Pas de mail à Éléonore à chaque téléchargement : elle consulte la liste.
 
 ### 13.7 Admin

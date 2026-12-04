@@ -13,7 +13,7 @@
 
 import { del, findPolicy, findRole, findUserByEmail, get, patch, post } from "./api.ts";
 import { config } from "./env.ts";
-import { allCollections } from "./schema.ts";
+import { allCollections, junctionCollections } from "./schema.ts";
 
 type Action = "create" | "read" | "update" | "delete" | "share";
 
@@ -23,16 +23,13 @@ const API_USER_EMAIL = "api-readonly@encrehumaine.fr";
 const PUBLIC_POLICY_NAME = "$t:public_label";
 
 /** Collections de contenu + indicateur « possède un champ status ». */
-function contentTargets(): { collection: string; hasStatus: boolean; junction?: string }[] {
-  const out: { collection: string; hasStatus: boolean; junction?: string }[] = [];
-  for (const def of allCollections) {
-    const hasStatus = def.fields.some((s) => s.field === "status");
-    out.push({ collection: def.collection, hasStatus });
-    for (const s of def.fields) {
-      if (s.junction) out.push({ collection: `${def.collection}_${s.field}`, hasStatus: false });
-    }
-  }
-  return out;
+function contentTargets(): { collection: string; hasStatus: boolean }[] {
+  const content = allCollections.map((def) => ({
+    collection: def.collection,
+    hasStatus: def.fields.some((s) => s.field === "status"),
+  }));
+  const junctions = junctionCollections.map((collection) => ({ collection, hasStatus: false }));
+  return [...content, ...junctions];
 }
 
 async function ensurePolicy(name: string, body: Record<string, unknown>): Promise<string> {
