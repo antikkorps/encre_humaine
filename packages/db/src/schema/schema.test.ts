@@ -4,6 +4,7 @@ import { contactLeads } from "./contact-leads.ts";
 import { diagnostics } from "./diagnostics.ts";
 import { newsletterSubscribers } from "./newsletter-subscribers.ts";
 import { orders } from "./orders.ts";
+import { resourceDownloads } from "./resource-downloads.ts";
 
 /**
  * Tests de structure (offline). L'idempotence réelle du webhook
@@ -57,6 +58,17 @@ describe("schéma app", () => {
     const unique = getTableConfig(diagnostics).indexes.find(
       (i) => i.config.name === "diagnostics_report_token_ux",
     );
+    expect(unique?.config.unique).toBe(true);
+  });
+
+  it("resource_downloads : schéma app, jeton unique, aucune colonne IP (docs/05 §13.3)", () => {
+    const { schema, columns, indexes } = getTableConfig(resourceDownloads);
+    expect(schema).toBe("app");
+    const cols = columns.map((c) => c.name);
+    expect(cols).not.toContain("ip");
+    expect(cols).not.toContain("consent_ip");
+    expect(cols).not.toContain("token"); // seule l'empreinte est stockée
+    const unique = indexes.find((i) => i.config.name === "resource_downloads_token_ux");
     expect(unique?.config.unique).toBe(true);
   });
 });

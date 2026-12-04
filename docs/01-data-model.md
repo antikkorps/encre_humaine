@@ -138,6 +138,8 @@ export const orders = app.table("orders", {
 - `stripe_session_id` **unique** : c'est le garde-fou d'idempotence. Stripe peut rejouer un webhook ; un `INSERT ... ON CONFLICT DO NOTHING` sur cette contrainte rend l'opération sûre (détaillé dans `03-api-contracts`).
 - `vat_applied` / `amount_vat` présents **dès la phase 1** même si toujours `false` : c'est ce qui rend le basculement franchise → assujetti (ADR #4) sans migration.
 - Colonnes de fulfillment incluses tout de suite (nullable / défaut) : coût nul maintenant, évite une migration en phase 2.
+- **Révision 2026-11-04 (vente de fichiers)** : nouvelle table `download_grants` (jeton hashé sha-256, 3 téléchargements, 7 jours) et colonne `orders.withdrawal_waiver_at`. Pour un fichier, `fulfillment_status` passe à `delivered` au premier téléchargement. Détail : `05-shop` §6.
+- **Révision 2026-12-04 (ressources gratuites, lot 1)** : nouvelle table `resource_downloads` (une ligne par demande de téléchargement gratuit : e-mail, prénom, profil, ressource, cases Tentacules et recontact, jeton hashé, 30 jours) et enum `download_profile`. Pas d'adresse IP. Conservation 12 mois puis anonymisation (à valider). Détail : `05-shop` §13.3 et §13.8.
 - `items` et `shipping` en **JSONB snapshot** : une commande doit refléter ce qui a été vendu, pas l'état actuel du catalogue.
 
 ---

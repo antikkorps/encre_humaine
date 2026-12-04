@@ -140,6 +140,12 @@ export interface ProductSummary {
   priceLabel?: string;
   /** Disponibilité issue de Stripe (stock / produit actif). */
   available?: boolean;
+  /** Ressource gratuite (contre un formulaire) : « Gratuit » remplace le prix. */
+  free?: boolean;
+  /** Famille du Laboratoire où l'outil est rangé. */
+  familyTitle?: string;
+  /** Format et poids du fichier (« PDF · 812 Ko »), lus sur le fichier. */
+  fileLabel?: string;
 }
 
 /** Entrée de FAQ — `faq_items` (docs/02 §5). `answer` = HTML (rich text). */

@@ -35,15 +35,25 @@ const unavailable = computed(() => props.product.available === false);
       </span>
     </div>
     <div class="flex flex-1 flex-col p-6">
+      <p
+        v-if="product.familyTitle"
+        class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-brand-accent"
+      >
+        {{ product.familyTitle }}
+      </p>
       <h3 class="font-display text-lg font-semibold text-ink group-hover:text-teal-700">
         <NuxtLink :to="to" class="after:absolute after:inset-0">{{ product.name }}</NuxtLink>
       </h3>
       <p v-if="product.tagline" class="mt-1.5 flex-1 text-sm leading-relaxed text-ink/65">
         <AccentText :text="product.tagline" />
       </p>
-      <p class="mt-4 font-display text-lg font-bold text-teal-700">
-        <span v-if="product.priceLabel">{{ product.priceLabel }}</span>
-        <span v-else class="text-sm font-normal text-ink/45">Prix à venir</span>
+      <p class="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span class="font-display text-lg font-bold text-teal-700">
+          <span v-if="product.free">Gratuit</span>
+          <span v-else-if="product.priceLabel">{{ product.priceLabel }}</span>
+          <span v-else class="text-sm font-normal text-ink/45">Prix à venir</span>
+        </span>
+        <span v-if="product.fileLabel" class="text-xs text-ink/55">{{ product.fileLabel }}</span>
       </p>
     </div>
   </article>

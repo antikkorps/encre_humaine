@@ -104,6 +104,7 @@ export default defineNuxtConfig({
         "material-symbols:casino",
         "material-symbols:edit-note",
         "material-symbols:hourglass-top",
+        "material-symbols:download",
         // Étoiles de satisfaction des témoignages (run 13) — rendues par le code seul.
         "material-symbols:star",
         "material-symbols:star-outline",
@@ -287,6 +288,7 @@ export default defineNuxtConfig({
         "contact:purge",
         "diagnostics:purge",
         "diagnostics:summarize",
+        "lab:anonymize",
       ],
     },
   },
@@ -312,6 +314,7 @@ export default defineNuxtConfig({
       "/newsletter/confirmation",
       "/laboratoire/confirmation",
       "/diagnostic/rapport/**",
+      "/laboratoire/telechargement/**",
     ],
   },
 

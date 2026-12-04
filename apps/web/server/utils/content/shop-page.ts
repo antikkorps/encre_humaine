@@ -1,4 +1,4 @@
-import { readSingleton } from "@directus/sdk";
+import { readItems, readSingleton } from "@directus/sdk";
 import {
   type ContentPhoto,
   type ContentSeo,
@@ -24,6 +24,8 @@ import {
 
 /** Item d'une famille d'outils (§2) ou d'un parti pris (§5). */
 export interface LabItem {
+  /** Slug de la famille (`lab_families`) ; `null` pour un item de répéteur. */
+  slug: string | null;
   icon: string;
   title: string;
   body: string;
@@ -102,6 +104,7 @@ type Sanitize = (html?: string | null) => string;
 export function mapLabItems(raw: unknown): LabItem[] {
   return records(raw)
     .map((item) => ({
+      slug: null,
       icon: str(item.icon),
       title: str(item.title),
       body: str(item.body),
@@ -110,14 +113,42 @@ export function mapLabItems(raw: unknown): LabItem[] {
     .filter((item) => item.title || item.body);
 }
 
-/** Compose le contenu du Laboratoire (pur ; `sanitize` injecté pour le rich text). */
+/** Famille d'outils telle que lue dans `lab_families` (docs/05-shop.md §3). */
+export interface RawLabFamily {
+  slug?: string | null;
+  icon?: string | null;
+  title?: string | null;
+  body?: string | null;
+  availability?: string | null;
+}
+
+/** Familles de la collection → cartes ; une famille sans titre ni texte est ignorée. */
+export function mapLabFamilies(families: RawLabFamily[]): LabItem[] {
+  return families
+    .map((family) => ({
+      slug: str(family.slug) || null,
+      icon: str(family.icon),
+      title: str(family.title),
+      body: str(family.body),
+      status: str(family.availability),
+    }))
+    .filter((item) => item.title || item.body);
+}
+
+/**
+ * Compose le contenu du Laboratoire (pur ; `sanitize` injecté pour le rich text).
+ * `families` = collection `lab_families` ; tant qu'elle est vide, on retombe sur
+ * l'ancien répéteur `catalog_items` pour que la page ne perde jamais ses cartes.
+ */
 export function mapShopPage(
   raw: RawShopPage,
   settings: RawSiteDefaults,
   assetBase: string,
   sanitize: Sanitize,
+  families: RawLabFamily[] = [],
 ): ShopPageContent {
-  const catalogItems = mapLabItems(raw.catalog_items);
+  const fromCollection = mapLabFamilies(families);
+  const catalogItems = fromCollection.length ? fromCollection : mapLabItems(raw.catalog_items);
   const whyItems = mapLabItems(raw.why_items);
   const focusTitle = str(raw.focus_title);
   const focusHtml = sanitize(raw.focus_body);
@@ -172,7 +203,7 @@ export async function loadShopPage(): Promise<ShopPageContent> {
   const client = directusServer();
   const assetBase = useRuntimeConfig().public.directusPublicUrl;
 
-  const [page, settings] = await Promise.all([
+  const [page, settings, families] = await Promise.all([
     client.request(
       readSingleton("shop_page", {
         fields: [
@@ -212,6 +243,14 @@ export async function loadShopPage(): Promise<ShopPageContent> {
         fields: ["brand_name", "default_meta_description", "default_og_image"],
       }),
     ),
+    client.request(
+      readItems("lab_families", {
+        filter: { status: { _eq: "published" } },
+        fields: ["slug", "icon", "title", "body", "availability"],
+        sort: ["sort"],
+        limit: -1,
+      }),
+    ),
   ]);
 
   return mapShopPage(
@@ -219,5 +258,6 @@ export async function loadShopPage(): Promise<ShopPageContent> {
     settings as unknown as RawSiteDefaults,
     assetBase,
     sanitizeRichText,
+    families as RawLabFamily[],
   );
 }

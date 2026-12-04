@@ -113,6 +113,9 @@ export async function bootstrapAccess(): Promise<void> {
     editorRules.push({ collection, action: "update", fields: ["status"] });
     editorRules.push({ collection, action: "delete" });
   }
+  // Téléchargements gratuits : lire et supprimer (effacement), rien à modifier.
+  editorRules.push({ collection: "resource_downloads", action: "read" });
+  editorRules.push({ collection: "resource_downloads", action: "delete" });
   for (const action of ["create", "read", "update", "delete"] as Action[]) {
     editorRules.push({ collection: "directus_files", action });
   }

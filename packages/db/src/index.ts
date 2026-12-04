@@ -30,3 +30,5 @@ export type Diagnostic = InferSelectModel<typeof schema.diagnostics>;
 export type NewDiagnostic = InferInsertModel<typeof schema.diagnostics>;
 export type NewsletterSubscriber = InferSelectModel<typeof schema.newsletterSubscribers>;
 export type NewNewsletterSubscriber = InferInsertModel<typeof schema.newsletterSubscribers>;
+export type ResourceDownload = InferSelectModel<typeof schema.resourceDownloads>;
+export type NewResourceDownload = InferInsertModel<typeof schema.resourceDownloads>;

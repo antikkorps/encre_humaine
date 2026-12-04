@@ -125,6 +125,8 @@ export interface DirectusFile {
   title: string | null;
   description: string | null;
   type: string | null;
+  /** Octets, renvoyés en chaîne (bigint) : poids affiché des fichiers à télécharger. */
+  filesize: string | null;
   width: number | null;
   height: number | null;
 }`;

@@ -26,7 +26,8 @@
     "seed:run19": "tsx src/seed-run19.ts",
     "seed:run20": "tsx src/seed-run20.ts",
     "seed:diagnostics": "tsx src/seed-diagnostics.ts",
-    "seed:run21": "tsx src/seed-run21.ts"
+    "seed:run21": "tsx src/seed-run21.ts",
+    "lab:setup": "tsx src/lab-setup.ts"
   },
   "devDependencies": {
     "@types/node": "25.9.8",

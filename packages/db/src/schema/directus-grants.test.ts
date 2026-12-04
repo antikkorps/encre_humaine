@@ -30,6 +30,10 @@ describe("droits de directus_user sur le schéma app", () => {
         "GRANT SELECT ON app.diagnostics TO directus_user",
         "GRANT UPDATE (status) ON app.diagnostics TO directus_user",
         "GRANT DELETE ON app.diagnostics TO directus_user",
+        // Téléchargements gratuits : lecture + suppression (demande d'effacement),
+        // aucune modification — il n'y a pas de statut à ranger.
+        "GRANT SELECT ON app.resource_downloads TO directus_user",
+        "GRANT DELETE ON app.resource_downloads TO directus_user",
       ].sort(),
     );
   });

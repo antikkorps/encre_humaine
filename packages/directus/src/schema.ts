@@ -91,6 +91,12 @@ const OBSOLETE_OBSERVE =
   "Bloc « Ce que j'observe » retiré de la page le 2026-09-11. Texte conservé ici, plus affiché sur le site.";
 
 /** Tail commun « contenu publiable » : statut + tri + audit. */
+/** Un outil du Laboratoire est payant (Stripe) ou gratuit (formulaire) — docs/05-shop.md §13. */
+const PRODUCT_ACCESS: f.Choice[] = [
+  { text: "Payant", value: "paid" },
+  { text: "Gratuit", value: "free" },
+];
+
 const publishable = (): f.Spec[] => [f.status(), f.sort(), ...f.auditFields()];
 
 // ── Singletons (pages structurelles typées) ──────────────────────────────────
@@ -696,7 +702,7 @@ const singletons: CollectionDef[] = [
           { field: "body", interface: "input-multiline" },
         ],
         {
-          note: "Familles d'outils : icône + titre + description + statut (ex. « En cours de conception »)",
+          note: "ANCIEN emplacement des familles d'outils : elles vivent désormais dans la collection « Familles du Laboratoire » (ce champ ne sert plus que si elle est vide)",
         },
       ),
       // §3 En ce moment…
@@ -725,6 +731,14 @@ const singletons: CollectionDef[] = [
         note: "Ex. « Vous souhaitez être informé des prochaines sorties ? »",
       }),
       f.textarea("newsletter_body"),
+      // Mail envoyé avec une ressource gratuite (docs/05-shop.md §13.6)
+      f.divider("free_mail_divider", "Mail des ressources gratuites"),
+      f.input("free_mail_subject", {
+        note: "Objet du mail. Repères : {prénom} et {document}. Vide = « Votre ressource : {document} »",
+      }),
+      f.textarea("free_mail_body", {
+        note: "Texte du mail, placé au-dessus du bouton de téléchargement. Repères : {prénom} et {document} (sans prénom, « Bonjour {prénom}, » devient « Bonjour, »). **gras** et [texte](/lien) acceptés, par exemple pour proposer un rendez-vous. Vide = texte par défaut",
+      }),
       ...f.seoBlock(),
     ],
   },
@@ -984,11 +998,23 @@ const collections: CollectionDef[] = [
   {
     collection: "products",
     icon: "casino",
-    note: "Contenu éditorial des produits de la boutique (serious games & autres). AUCUN prix/stock (→ Stripe). Lien stripe_product_id.",
+    note: "Outils du Laboratoire : ressources gratuites (contre un formulaire) et produits payants. AUCUN prix (→ Stripe, lien stripe_product_id).",
     fields: [
-      f.input("stripe_product_id", {
-        note: "Lien vers Stripe (source des prix/stock)",
+      f.select("access", PRODUCT_ACCESS, {
+        default: "paid",
         required: true,
+        half: true,
+        note: "Gratuit = téléchargeable contre un formulaire, sans Stripe, visible même si la vente est fermée. Payant = identifiant Stripe obligatoire.",
+      }),
+      f.input("stripe_product_id", {
+        half: true,
+        note: "Produit payant seulement : identifiant du produit dans Stripe (prod_…). Laisser vide pour un gratuit.",
+      }),
+      f.m2o("family", "lab_families", {
+        note: "Carte du Laboratoire où ranger cet outil (ex. « Guides & méthodes »)",
+      }),
+      f.file("download_file", {
+        note: "Le fichier remis à la personne (PDF ou ZIP). Jamais public : il n'est servi qu'après le formulaire ou l'achat. Sans fichier, l'outil n'apparaît pas sur le site.",
       }),
       f.input("name"),
       f.slug(),
@@ -1001,6 +1027,22 @@ const collections: CollectionDef[] = [
       f.select("audience", AUDIENCE_BOTH, { half: true }),
       f.bool("featured", false, { half: true }),
       ...f.seoBlock(),
+      ...publishable(),
+    ],
+  },
+  {
+    collection: "lab_families",
+    icon: "category",
+    note: "Familles d'outils du Laboratoire : les cartes « Ce que vous trouverez » de /laboratoire. Un outil (produit) se range dans une famille.",
+    fields: [
+      f.select("icon", [...ICON_CHOICES], { half: true, note: "Icône de la carte" }),
+      f.input("availability", {
+        half: true,
+        note: "Petit statut en pied de carte (ex. « En cours de conception »). Masqué dès qu'un outil de la famille est disponible.",
+      }),
+      f.input("title"),
+      f.slug(),
+      f.textarea("body", { note: "Description de la famille" }),
       ...publishable(),
     ],
   },
