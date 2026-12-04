@@ -5,18 +5,19 @@
 # sur Node slim, non-root. Une cible `migrate` (drizzle-kit) partage le même build.
 # Contexte de build = racine du monorepo (cf. infra/docker-compose.yml).
 # Node pinné sur .node-version (politique de dépendances). Pas de corepack en
-# Node 26 → pnpm installé via npm, version alignée sur `packageManager`.
+# Node 26 → pnpm installé via npm, à la version que déclare `packageManager`
+# (package.json) : une seule source, que Renovate met à jour.
 # ─────────────────────────────────────────────────────────────────────────────
 
 ARG NODE_IMAGE=node:26.3.0-bookworm-slim
-ARG PNPM_VERSION=10.16.1
 
 # ── base : Node + pnpm ───────────────────────────────────────────────────────
 FROM ${NODE_IMAGE} AS base
-ARG PNPM_VERSION
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
-RUN npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /app
+# `packageManager` vaut « pnpm@x.y.z » : c'est exactement ce que npm attend.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 
 # ── builder : install complet (dev inclus) + build Nuxt ──────────────────────
 # Source copiée avant l'install : le postinstall `nuxi prepare` (apps/web) et les
