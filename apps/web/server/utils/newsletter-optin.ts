@@ -1,26 +1,27 @@
 import { eq, newsletterSubscribers } from "@encre/db";
 
-/**
- * Demande d'inscription à la newsletter (double opt-in maison, docs/03 §3.1) :
- * UPSERT `pending` (jeton hashé + expiration) → contact Resend en UNSUBSCRIBED →
- * email de confirmation. Un abonné déjà confirmé ne reçoit rien (idempotent).
- * Partagé par `/api/newsletter/subscribe` et le déblocage des diagnostics : une
- * case cochée ne vaut jamais inscription directe. Lève si l'email de
- * confirmation ne part pas.
- */
-export async function requestNewsletterOptIn(opts: {
+interface OptInRequest {
   email: string;
   firstName?: string | null;
   ip: string | null;
   userAgent: string | null;
-}): Promise<void> {
+}
+
+/**
+ * Prépare une inscription à la newsletter (double opt-in maison, docs/03 §3.1) :
+ * UPSERT `pending` (jeton hashé + expiration) → contact Resend en UNSUBSCRIBED.
+ * Renvoie le jeton de confirmation en clair, ou `null` si la personne est déjà
+ * abonnée (rien à confirmer). N'envoie AUCUN mail : l'appelant choisit dans
+ * quel message placer le lien (mail dédié, ou mail d'une ressource gratuite).
+ */
+export async function prepareNewsletterOptIn(opts: OptInRequest): Promise<string | null> {
   const db = serverDb();
   const [existing] = await db
     .select()
     .from(newsletterSubscribers)
     .where(eq(newsletterSubscribers.email, opts.email))
     .limit(1);
-  if (existing?.status === "confirmed") return;
+  if (existing?.status === "confirmed") return null;
 
   const { token, tokenHash } = generateConfirmationToken();
   const firstName = opts.firstName ?? null;
@@ -42,7 +43,19 @@ export async function requestNewsletterOptIn(opts: {
       .where(eq(newsletterSubscribers.id, existing.id));
   }
   await syncPendingContact(opts.email, firstName);
-  await sendNewsletterConfirmation({ email: opts.email, firstName, token });
+  return token;
+}
+
+/**
+ * Demande d'inscription avec son mail de confirmation dédié. Partagé par
+ * `/api/newsletter/subscribe` et le déblocage des diagnostics : une case cochée
+ * ne vaut jamais inscription directe. Un abonné déjà confirmé ne reçoit rien
+ * (idempotent). Lève si l'email de confirmation ne part pas.
+ */
+export async function requestNewsletterOptIn(opts: OptInRequest): Promise<void> {
+  const token = await prepareNewsletterOptIn(opts);
+  if (!token) return;
+  await sendNewsletterConfirmation({ email: opts.email, firstName: opts.firstName, token });
 }
 
 /** Contact Resend en UNSUBSCRIBED : un pending ne reçoit aucun broadcast (best-effort). */

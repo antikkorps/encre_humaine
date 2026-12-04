@@ -29,7 +29,7 @@ Cœur de la boutique. Reçoit les événements Stripe, enregistre la commande, d
 
 | Événement | Action |
 |-----------|--------|
-| `checkout.session.completed` | créer la commande (si `payment_status = paid`), envoyer emails |
+| `checkout.session.completed` | créer la commande (si `payment_status = paid`) **et ses droits de téléchargement dans la même transaction** (`05-shop` §6), envoyer emails |
 | `charge.refunded` | passer `orders.status` → `refunded` / `partially_refunded` |
 | *(autres)* | ignorés, `200` (accusé de réception) |
 
@@ -169,6 +169,14 @@ Détaillé dans `05-shop`, contrat ici pour mémoire.
 
 - `GET /api/shop/products` : merge **Directus** (éditorial, par `stripe_product_id`) + **Stripe** (prix actifs). Résultat mis en cache (revalidation courte). Ne renvoie que les produits `published` côté Directus **et** actifs côté Stripe.
 - `POST /api/shop/checkout` : crée une Checkout Session (voir `05`).
+
+---
+
+## 4 bis. Ressources gratuites du Laboratoire
+
+`POST /api/lab/free-download` (demande, formulaire) et `POST /api/lab/download/{token}`
+(fichier en flux). Contrats, table et critères : `05-shop` §13. L'inscription aux
+Tentacules cochée dans ce formulaire **réutilise** le traitement du §3.1, sans son mail.
 
 ---
 

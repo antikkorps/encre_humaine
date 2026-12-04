@@ -161,7 +161,10 @@ Deux familles de contenu, deux traitements :
 
 > Une **collection** et non un répéteur de `home_page` : un répéteur Directus est du JSON pur, il ne peut pas porter de relation fichier. Un cas doit pouvoir porter une image. Affichage : 1 cas → pleine largeur, 2+ → carrousel (cf. `04-pages/01-accueil`).
 
-### `products` (contenu éditorial des serious games)
+### `products` (contenu éditorial des outils du Laboratoire)
+> **Révision 2026-11-04** : vente de **fichiers** ; ajout de `family` (M2O `lab_families`, obligatoire) et `download_file` (dossier « Produits », jamais public). La nouvelle collection `lab_families` remplace le répéteur `shop_page.catalog_items`. Détail : `05-shop` §3.
+> **Révision 2026-12-04** : ajout de `access` (`paid` | `free`). Un produit `free` est une ressource gratuite contre formulaire, sans Stripe, visible même si la vente est fermée (`05-shop` §13). `shop_page` reçoit `free_mail_subject` et `free_mail_body` (mail du téléchargement, repères `{prénom}` et `{document}`). La collection `resources` ci-dessous n'est pas utilisée pour cela.
+
 - `stripe_product_id` ← **lien vers Stripe** (source des prix/stock/paiement)
 - `name`, `slug`
 - `tagline`, `description` (rich text)

@@ -1,20 +1,21 @@
 import { readItems, readSingleton } from "@directus/sdk";
 import type Stripe from "stripe";
 import {
-  type ContentSeo,
-  type FileField,
-  mapSeo,
-  type RawSiteDefaults,
-  records,
-  str,
-} from "./content/_shared";
+  LAB_PRODUCT_FIELDS,
+  mapAccess,
+  mapFamily,
+  mapProductFile,
+  type ProductAccess,
+  type ProductFamily,
+  type ProductFileInfo,
+} from "./lab-product";
 
 /**
- * Catalogue boutique — docs/05-shop.md §2. Source de vérité partagée :
- * Directus = éditorial (published), Stripe = prix actifs. On n'expose QUE les
- * produits présents et actifs des DEUX côtés (docs/05 §8.1-8.2). Jamais de prix
- * en dur. Les fonctions de merge sont pures (testables) ; `loadCatalog` orchestre
- * les appels réseau.
+ * Catalogue du Laboratoire — docs/05-shop.md §4, §13. Directus = éditorial et
+ * fichier, Stripe = prix. Un outil GRATUIT se montre dès qu'il est publié et
+ * doté d'un fichier, sans Stripe et même vente fermée ; un outil PAYANT exige en
+ * plus la vente ouverte et un prix actif. Jamais de prix en dur. Les fonctions
+ * de merge sont pures (testables) ; `loadCatalog` orchestre les appels réseau.
  */
 
 /** Sous-ensemble des champs Directus nécessaires au merge (cf. schema.gen Products). */
@@ -26,12 +27,15 @@ export interface CatalogProductInput {
   description: string | null;
   audience: string | null;
   featured: boolean;
-  stripe_product_id: string;
+  stripe_product_id: string | null;
   status: string;
+  access?: string | null;
+  family?: unknown; // M2O `lab_families` expansé { slug, title }
+  download_file?: unknown; // fichier expansé { id, type, filesize, filename_download }
   images?: Array<{ directus_files_id: string | { id: string } | null }> | string[] | null;
 }
 
-/** Produit exposé au front (prix résolu depuis Stripe). */
+/** Produit exposé au front. Les champs de prix sont `null` pour un gratuit. */
 export interface ShopProduct {
   id: string;
   slug: string;
@@ -41,16 +45,24 @@ export interface ShopProduct {
   images: string[];
   audience: string | null;
   featured: boolean;
-  stripeProductId: string;
-  priceId: string;
-  unitAmount: number; // centimes
-  currency: string;
+  access: ProductAccess;
+  family: ProductFamily | null;
+  file: ProductFileInfo;
+  stripeProductId: string | null;
+  priceId: string | null;
+  unitAmount: number | null; // centimes
+  currency: string | null;
 }
 
 export interface ActivePrice {
   priceId: string;
   unitAmount: number;
   currency: string;
+}
+
+/** `shopEnabled` : la VENTE est-elle ouverte (`shop_page.shop_enabled`) ? */
+export interface CatalogOptions {
+  shopEnabled: boolean;
 }
 
 /**
@@ -78,7 +90,7 @@ export function buildPriceMap(prices: Stripe.Price[]): Map<string, ActivePrice> 
 }
 
 /** Construit les URLs d'assets Directus depuis la galerie d'images (jonction). */
-function imageUrls(images: CatalogProductInput["images"], assetBase: string): string[] {
+export function imageUrls(images: CatalogProductInput["images"], assetBase: string): string[] {
   if (!Array.isArray(images)) return [];
   const urls: string[] = [];
   for (const img of images) {
@@ -91,19 +103,37 @@ function imageUrls(images: CatalogProductInput["images"], assetBase: string): st
 }
 
 /**
- * Merge Directus + Stripe : ne garde que les produits published ayant un prix
- * actif correspondant. L'ordre d'entrée (tri Directus) est préservé.
+ * Prix à retenir pour un outil : `null` pour un gratuit, le prix actif pour un
+ * payant achetable, `undefined` si l'outil ne doit pas être montré (payant sans
+ * vente ouverte, sans identifiant Stripe ou sans prix actif).
+ */
+export function resolvePrice(
+  product: Pick<CatalogProductInput, "access" | "stripe_product_id">,
+  priceMap: Map<string, ActivePrice>,
+  { shopEnabled }: CatalogOptions,
+): ActivePrice | null | undefined {
+  if (mapAccess(product.access) === "free") return null;
+  if (!shopEnabled || !product.stripe_product_id) return undefined;
+  return priceMap.get(product.stripe_product_id);
+}
+
+/**
+ * Merge Directus + Stripe : ne garde que les outils publiés, dotés d'un fichier
+ * et disponibles (gratuits, ou payants achetables). L'ordre Directus est préservé.
  */
 export function mergeCatalog(
   products: CatalogProductInput[],
   priceMap: Map<string, ActivePrice>,
   assetBase: string,
+  options: CatalogOptions,
 ): ShopProduct[] {
   const catalog: ShopProduct[] = [];
   for (const p of products) {
     if (p.status !== "published") continue; // défense (le token ne voit que published)
-    const price = priceMap.get(p.stripe_product_id);
-    if (!price) continue; // pas de prix actif → non achetable
+    const file = mapProductFile(p.download_file);
+    if (!file) continue; // rien à remettre → rien à montrer
+    const price = resolvePrice(p, priceMap, options);
+    if (price === undefined) continue;
     catalog.push({
       id: p.id,
       slug: p.slug,
@@ -113,156 +143,78 @@ export function mergeCatalog(
       images: imageUrls(p.images, assetBase),
       audience: p.audience,
       featured: p.featured,
-      stripeProductId: p.stripe_product_id,
-      priceId: price.priceId,
-      unitAmount: price.unitAmount,
-      currency: price.currency,
+      access: mapAccess(p.access),
+      family: mapFamily(p.family),
+      // Format et poids seulement : l'identifiant du fichier reste au serveur.
+      file: { format: file.format, size: file.size },
+      stripeProductId: price ? p.stripe_product_id : null,
+      priceId: price?.priceId ?? null,
+      unitAmount: price?.unitAmount ?? null,
+      currency: price?.currency ?? null,
     });
   }
   return catalog;
 }
 
-// — Fiche produit (docs/06 §`/laboratoire/{slug}`) —
-
-/** Caractéristique de jeu (`game_details`, répéteur label/value). */
-export interface ProductGameDetail {
-  label: string;
-  value: string;
-}
-
-/** Champs Directus de la fiche (catalogue + éditorial détaillé + SEO). */
-export interface ProductDetailInput extends CatalogProductInput {
-  game_details?: unknown; // répéteur { label, value }
-  meta_title?: string | null;
-  meta_description?: string | null;
-  og_image?: FileField;
-  no_index?: boolean | null;
-}
-
-/** Produit détaillé exposé à la fiche (prix Stripe, description assainie). */
-export interface ProductDetail {
-  id: string;
-  slug: string;
-  name: string;
-  tagline: string | null;
-  /** `description` (rich text Directus) assainie côté serveur (docs/06 §1). */
-  descriptionHtml: string;
-  gameDetails: ProductGameDetail[];
-  images: string[];
-  audience: string | null;
-  featured: boolean;
-  priceId: string;
-  unitAmount: number; // centimes (Stripe)
-  currency: string;
-  seo: ContentSeo;
-}
-
-/** Signature du sanitizer injecté (cf. `sanitizeRichText`). */
-type Sanitize = (html?: string | null) => string;
-
-/** Répéteur `game_details` → liste label/value ; entrées vides exclues. */
-export function mapGameDetails(raw: unknown): ProductGameDetail[] {
-  return records(raw)
-    .map((d) => ({ label: str(d.label), value: str(d.value) }))
-    .filter((d) => d.label !== "" || d.value !== "");
-}
-
-/** Compose la fiche produit (pur ; `sanitize` injecté pour la description rich text). */
-export function mapProductDetail(
-  raw: ProductDetailInput,
-  price: ActivePrice,
-  settings: RawSiteDefaults,
-  assetBase: string,
-  sanitize: Sanitize,
-): ProductDetail {
-  return {
-    id: raw.id,
-    slug: raw.slug,
-    name: raw.name ?? "",
-    tagline: raw.tagline,
-    descriptionHtml: sanitize(raw.description),
-    gameDetails: mapGameDetails(raw.game_details),
-    images: imageUrls(raw.images, assetBase),
-    audience: raw.audience,
-    featured: raw.featured,
-    priceId: price.priceId,
-    unitAmount: price.unitAmount,
-    currency: price.currency,
-    seo: mapSeo(raw, settings, assetBase),
-  };
+/** La vente est-elle ouverte ? (`shop_page.shop_enabled`) */
+export async function readShopEnabled(): Promise<boolean> {
+  const page = await directusServer().request(
+    readSingleton("shop_page", { fields: ["shop_enabled"] }),
+  );
+  return page?.shop_enabled === true;
 }
 
 /**
- * Charge une fiche produit par slug (Directus published + prix Stripe actif).
- * `null` si le produit est dépublié/inexistant OU sans prix actif (docs/06 :
- * « produit dépublié ou inactif → absent »).
+ * Prix Stripe actifs, demandés SEULEMENT s'il y a quelque chose à vendre : les
+ * ressources gratuites doivent s'afficher sans clé Stripe, et une panne Stripe
+ * ne doit pas les faire disparaître (les payants, eux, sont alors masqués).
  */
-export async function loadProductDetail(slug: string): Promise<ProductDetail | null> {
-  const client = directusServer();
-  const assetBase = useRuntimeConfig().public.directusPublicUrl;
-
-  const [product] = (await client.request(
-    readItems("products", {
-      filter: { status: { _eq: "published" }, slug: { _eq: slug } },
-      limit: 1,
-      fields: [
-        "id",
-        "slug",
-        "name",
-        "tagline",
-        "description",
-        "game_details",
-        "audience",
-        "featured",
-        "stripe_product_id",
-        "status",
-        { images: ["directus_files_id"] },
-        "meta_title",
-        "meta_description",
-        "og_image",
-        "no_index",
-      ],
-    }),
-  )) as unknown as ProductDetailInput[];
-
-  if (!product) return null;
-
-  const prices = await stripe().prices.list({ active: true, limit: 100, expand: ["data.product"] });
-  const price = buildPriceMap(prices.data).get(product.stripe_product_id);
-  if (!price) return null;
-
-  const settings = (await client.request(
-    readSingleton("site_settings", {
-      fields: ["brand_name", "default_meta_description", "default_og_image"],
-    }),
-  )) as unknown as RawSiteDefaults;
-
-  return mapProductDetail(product, price, settings, assetBase, sanitizeRichText);
+export async function activePricesIfNeeded(
+  products: Pick<CatalogProductInput, "access" | "stripe_product_id">[],
+  shopEnabled: boolean,
+): Promise<Map<string, ActivePrice>> {
+  const sells = products.some((p) => mapAccess(p.access) === "paid" && p.stripe_product_id);
+  if (!shopEnabled || !sells) return new Map();
+  try {
+    const prices = await stripe().prices.list({
+      active: true,
+      limit: 100,
+      expand: ["data.product"],
+    });
+    return buildPriceMap(prices.data);
+  } catch (err) {
+    console.error("[laboratoire] prix Stripe indisponibles, produits payants masqués :", err);
+    return new Map();
+  }
 }
 
-/** Charge et merge le catalogue (Directus published + prix Stripe actifs). */
+/** Charge et merge le catalogue (Directus published + prix Stripe si vente ouverte). */
 export async function loadCatalog(): Promise<ShopProduct[]> {
-  const products = (await directusServer().request(
-    readItems("products", {
-      filter: { status: { _eq: "published" } },
-      fields: [
-        "id",
-        "slug",
-        "name",
-        "tagline",
-        "description",
-        "audience",
-        "featured",
-        "stripe_product_id",
-        "status",
-        { images: ["directus_files_id"] },
-      ],
-      sort: ["sort"],
-      limit: -1,
-    }),
-  )) as unknown as CatalogProductInput[];
-
-  const prices = await stripe().prices.list({ active: true, limit: 100, expand: ["data.product"] });
+  const [raw, shopEnabled] = await Promise.all([
+    directusServer().request(
+      readItems("products", {
+        filter: { status: { _eq: "published" } },
+        fields: [
+          "id",
+          "slug",
+          "name",
+          "tagline",
+          "description",
+          "audience",
+          "featured",
+          "stripe_product_id",
+          "status",
+          { images: ["directus_files_id"] },
+          ...LAB_PRODUCT_FIELDS,
+        ],
+        sort: ["sort"],
+        limit: -1,
+      }),
+    ),
+    readShopEnabled(),
+  ]);
+  const products = raw as unknown as CatalogProductInput[];
+  const priceMap = await activePricesIfNeeded(products, shopEnabled);
   const assetBase = useRuntimeConfig().public.directusPublicUrl;
-  return mergeCatalog(products, buildPriceMap(prices.data), assetBase);
+  return mergeCatalog(products, priceMap, assetBase, { shopEnabled });
 }

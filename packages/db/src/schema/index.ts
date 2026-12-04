@@ -4,3 +4,4 @@ export { diagnostics } from "./diagnostics.ts";
 export * from "./enums.ts";
 export { newsletterSubscribers } from "./newsletter-subscribers.ts";
 export { orders } from "./orders.ts";
+export { resourceDownloads } from "./resource-downloads.ts";

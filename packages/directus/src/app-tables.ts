@@ -1,6 +1,9 @@
 // Tables de l'APPLICATION exposées dans l'admin Directus (cf. adopt-app-tables.ts).
-// Même règle pour toutes : contenu en lecture seule, statut modifiable (archivage
-// natif = clôturer), suppression autorisée — demande d'Éléonore du 2026-10-23.
+// Même règle pour toutes : contenu en lecture seule, statut modifiable quand il y
+// en a un (archivage natif = clôturer), suppression autorisée — demande
+// d'Éléonore du 2026-10-23. Les téléchargements n'ont pas de statut : liste pure.
+
+import { DOWNLOAD_PROFILE_LABELS } from "@encre/shared";
 
 export type FieldMeta = {
   name: string;
@@ -109,4 +112,49 @@ const DIAGNOSTICS: AppTable = {
   },
 };
 
-export const APP_TABLES: AppTable[] = [CONTACT_LEADS, DIAGNOSTICS];
+const PROFILE_CHOICES = {
+  choices: Object.entries(DOWNLOAD_PROFILE_LABELS).map(([value, text]) => ({ text, value })),
+};
+
+const RESOURCE_DOWNLOADS: AppTable = {
+  collection: "resource_downloads",
+  meta: {
+    icon: "download",
+    note: "Ressources gratuites du Laboratoire demandées par formulaire. Liste en lecture seule ; la corbeille supprime définitivement (demande d'effacement). N'écrivez qu'aux personnes dont la case « Accepte d'être recontacté·e » est cochée : les autres ont donné leur adresse pour recevoir la ressource, pas pour être sollicitées. E-mail et prénom s'effacent d'eux-mêmes après 12 mois.",
+    display_template: "{{email}} — {{product_name}}",
+    sort_field: "-created_at",
+    hidden: false,
+    translations: [
+      {
+        language: "fr-FR",
+        translation: "Téléchargements",
+        singular: "téléchargement",
+        plural: "téléchargements",
+      },
+    ],
+  },
+  fields: {
+    created_at: { name: "Demandé le", width: "half" },
+    product_name: { name: "Ressource", width: "half" },
+    email: { name: "E-mail", width: "half" },
+    first_name: { name: "Prénom", width: "half" },
+    profile: {
+      name: "Vous êtes plutôt…",
+      width: "half",
+      interface: "select-dropdown",
+      options: PROFILE_CHOICES,
+    },
+    contact_ok: { name: "Accepte d'être recontacté·e", width: "half" },
+    newsletter_opt_in: { name: "A demandé les Tentacules", width: "half" },
+    download_count: { name: "Nombre de téléchargements", width: "half" },
+    email_sent: { name: "Mail parti", width: "half" },
+    source_page: { name: "Page d'origine", width: "half" },
+    product_slug: { name: "Identifiant de la ressource", width: "half" },
+    expires_at: { name: "Lien valable jusqu'au", width: "half" },
+    anonymized_at: { name: "Anonymisé le", width: "half" },
+    token_hash: { name: "Empreinte du lien", width: "full" },
+    updated_at: { name: "Mis à jour le", width: "half" },
+  },
+};
+
+export const APP_TABLES: AppTable[] = [CONTACT_LEADS, DIAGNOSTICS, RESOURCE_DOWNLOADS];

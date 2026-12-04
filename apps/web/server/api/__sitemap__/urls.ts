@@ -1,10 +1,10 @@
-import { readItems, readSingleton } from "@directus/sdk";
+import { readItems } from "@directus/sdk";
 
 /**
  * Source dynamique du sitemap (@nuxtjs/sitemap) — docs/00-global.md §SEO.
  * Les routes statiques (accueil, hubs, contact, légal…) sont auto-découvertes ;
  * ici on ajoute les pages pilotées par Directus, sinon absentes : articles,
- * offres (chemin selon l'audience), produits (si la boutique est activée).
+ * offres (chemin selon l'audience), outils du Laboratoire disponibles.
  * Dégradation propre : si Directus est indisponible, on renvoie [] (le sitemap
  * garde au moins les routes statiques).
  */
@@ -50,19 +50,15 @@ export default defineEventHandler(async (): Promise<SitemapEntry[]> => {
       });
     }
 
-    // Produits → /laboratoire/{slug}, uniquement si la boutique est activée, et
-    // seulement ceux que la fiche sait afficher (published + prix Stripe actif,
-    // même règle que le catalogue) : un produit publié sans prix répond 404.
-    // Try isolé : une panne Stripe ne doit pas vider le sitemap des articles/offres.
-    const shop = await directus.request(readSingleton("shop_page", { fields: ["shop_enabled"] }));
-    if (shop?.shop_enabled === true) {
-      try {
-        for (const p of await loadCatalog()) {
-          entries.push({ loc: `/laboratoire/${p.slug}` });
-        }
-      } catch (err) {
-        console.error("[sitemap] catalogue boutique indisponible :", err);
+    // Outils du Laboratoire → /laboratoire/{slug} : ceux que la fiche sait
+    // afficher (même règle que le catalogue : gratuits publiés, payants seulement
+    // vente ouverte et prix actif). Try isolé : une panne ne vide pas le reste.
+    try {
+      for (const p of await loadCatalog()) {
+        entries.push({ loc: `/laboratoire/${p.slug}` });
       }
+    } catch (err) {
+      console.error("[sitemap] catalogue du Laboratoire indisponible :", err);
     }
 
     return entries;

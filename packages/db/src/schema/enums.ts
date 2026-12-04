@@ -21,3 +21,9 @@ export const subscriberStatusEnum = app.enum("subscriber_status", [
   "confirmed",
   "unsubscribed",
 ]);
+/** « Vous êtes plutôt… » du formulaire des ressources gratuites — docs/05-shop.md §13. */
+export const downloadProfileEnum = app.enum("download_profile", [
+  "leader_hr",
+  "manager",
+  "transition",
+]);

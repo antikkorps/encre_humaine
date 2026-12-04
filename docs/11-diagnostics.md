@@ -66,7 +66,7 @@ Bouton « Réserver 30 minutes pour en parler » (B2B) / « Réserver ma séance
 - Newsletter : case cochée → même parcours que l'inscription existante (double opt-in maison, docs/08), jamais d'inscription directe.
 - Anti-abus : au plus un email (rapport + éventuelle confirmation newsletter) par adresse et par diagnostic toutes les 10 minutes, en plus de Turnstile et de la limite par IP. Le rapport reste enregistré et affiché.
 - La réponse sensible ne quitte jamais le navigateur (retirée avant l'envoi) et serait de toute façon ignorée par le serveur. Le lien de rapport ne renvoie pas l'email : il se transfère.
-- Exception assumée à « Directus ne lit pas le schéma `app` » (docs/CLAUDE.md) : comme `contact_leads` (docs/09), Directus lit `app.diagnostics` pour qu'Éléonore prépare ses rendez-vous ; droits limités à `SELECT`, `UPDATE (status)`, `DELETE`.
+- Exception assumée à « Directus ne lit pas le schéma `app` » (CLAUDE.md) : comme `contact_leads` (docs/09), Directus lit `app.diagnostics` pour qu'Éléonore prépare ses rendez-vous ; droits limités à `SELECT`, `UPDATE (status)`, `DELETE`.
 
 ## Email au déblocage (Resend)
 Objet : « Votre diagnostic : [niveau] » (B2B) / « Votre point sur votre projet professionnel » (B2C). Contenu : scores et niveaux, conseils, offre(s), bouton RDV, lien vers le rapport en ligne, signature L'Encre Humaine. Transférable tel quel (aucun lien personnel autre que le rapport). Pas de lien de désinscription marketing : c'est un email transactionnel demandé ; la newsletter a les siens.
