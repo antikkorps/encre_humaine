@@ -101,7 +101,35 @@ describe("mergeCatalog", () => {
       ASSET_BASE,
       OPEN,
     );
-    expect(out[0]?.images).toEqual([`${ASSET_BASE}/assets/file-abc`]);
+    expect(out[0]?.images.map((i) => i.url)).toEqual([`${ASSET_BASE}/assets/file-abc`]);
+  });
+
+  it("garde un visuel sans dimensions connues (id brut), ratio laissé à null", () => {
+    const out = mergeCatalog(
+      [product({ images: [{ directus_files_id: "file-raw" }] })],
+      priceMap,
+      ASSET_BASE,
+      OPEN,
+    );
+    expect(out[0]?.images).toEqual([
+      { url: `${ASSET_BASE}/assets/file-raw`, alt: "", width: null, height: null },
+    ]);
+  });
+
+  // Les visuels d'Éléonore sont des bandeaux (≈ 3:1) : la fiche les montre ENTIERS,
+  // il lui faut donc le ratio natif pour réserver la place sans rogner.
+  it("expose les dimensions natives de chaque visuel", () => {
+    const out = mergeCatalog(
+      [product({ images: [{ directus_files_id: { id: "f1", width: 2400, height: 800 } }] })],
+      priceMap,
+      ASSET_BASE,
+      OPEN,
+    );
+    expect(out[0]?.images[0]).toMatchObject({
+      url: `${ASSET_BASE}/assets/f1`,
+      width: 2400,
+      height: 800,
+    });
   });
 });
 
@@ -155,7 +183,7 @@ describe("mapProductDetail", () => {
       tagline: "Un jeu coopératif.",
       descriptionHtml: "clean(<p>Règles</p>)",
       gameDetails: [{ label: "Joueurs", value: "3 à 6" }],
-      images: [`${ASSET_BASE}/assets/f1`],
+      images: [{ url: `${ASSET_BASE}/assets/f1` }],
       priceId: "price_1",
       unitAmount: 2900,
       currency: "eur",

@@ -6,14 +6,14 @@ import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import { describe, expect, it } from "vitest";
 import ProductPage from "~/pages/laboratoire/[slug].vue";
 
-registerEndpoint("/api/shop/products/gepp", () => ({
+const GEPP = {
   id: "1",
   slug: "gepp",
   name: "La GEPP en une page",
   tagline: "L'essentiel, sans jargon.",
   descriptionHtml: "<p>Ce que contient ce guide.</p>",
   gameDetails: [],
-  images: [],
+  images: [{ url: "https://cms.example.fr/assets/bandeau", alt: "", width: 2400, height: 800 }],
   audience: null,
   featured: false,
   access: "free",
@@ -23,7 +23,8 @@ registerEndpoint("/api/shop/products/gepp", () => ({
   unitAmount: null,
   currency: null,
   seo: { title: "GEPP", description: null, ogImage: null, noIndex: false },
-}));
+};
+registerEndpoint("/api/shop/products/gepp", () => GEPP);
 
 describe("fiche d'un outil du Laboratoire", () => {
   it("place la description sous le visuel, hors de la colonne du formulaire", async () => {
@@ -43,5 +44,32 @@ describe("fiche d'un outil du Laboratoire", () => {
     expect(title).toBeGreaterThan(-1);
     expect(title).toBeLessThan(description);
     expect(description).toBeLessThan(form);
+  });
+
+  // Retour du 2026-12-04 : le cadre 4:3 en `cover` coupait titre et poulpe des
+  // bandeaux d'Éléonore. Le visuel est servi entier, à son ratio natif.
+  it("montre le visuel entier, sans le rogner", async () => {
+    const wrapper = await mountSuspended(ProductPage, { route: "/laboratoire/gepp" });
+    const img = wrapper.find('[data-part="visuel"] img');
+    expect(img.attributes("src")).not.toContain("fit=cover");
+    expect(img.classes()).not.toContain("object-cover");
+    expect(img.attributes("class")).not.toMatch(/aspect-/);
+    expect(Number(img.attributes("height")) / Number(img.attributes("width"))).toBeCloseTo(
+      1 / 3,
+      2,
+    );
+  });
+
+  it("plafonne la hauteur d'une couverture portrait, entière", async () => {
+    registerEndpoint("/api/shop/products/carnet", () => ({
+      ...GEPP,
+      slug: "carnet",
+      images: [{ url: "https://cms.example.fr/assets/a4", alt: "", width: 1240, height: 1754 }],
+    }));
+    const wrapper = await mountSuspended(ProductPage, { route: "/laboratoire/carnet" });
+    const img = wrapper.find('[data-part="visuel"] img');
+    expect(img.attributes("src")).not.toContain("fit=cover");
+    expect(img.attributes("class")).toMatch(/max-h-/);
+    expect(img.classes()).not.toContain("object-cover");
   });
 });

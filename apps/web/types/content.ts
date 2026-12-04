@@ -133,7 +133,8 @@ export interface ProductSummary {
   name: string;
   slug: string;
   tagline?: string;
-  image?: string;
+  /** Premier visuel, avec son ratio natif (cadrage : utils/image-frame.ts). */
+  image?: ContentPhoto;
   imageAlt?: string;
   audience?: ProductAudience;
   /** Libellé prix déjà formaté (source : Stripe). Absent = prix indisponible. */

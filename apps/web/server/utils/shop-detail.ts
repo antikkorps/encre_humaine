@@ -1,5 +1,6 @@
 import { readItems, readSingleton } from "@directus/sdk";
 import {
+  type ContentPhoto,
   type ContentSeo,
   type FileField,
   mapSeo,
@@ -21,7 +22,8 @@ import {
   type ActivePrice,
   activePricesIfNeeded,
   type CatalogProductInput,
-  imageUrls,
+  PRODUCT_IMAGE_FIELDS,
+  productImages,
   readShopEnabled,
   resolvePrice,
 } from "./shop";
@@ -56,7 +58,7 @@ export interface ProductDetail {
   /** `description` (rich text Directus) assainie côté serveur (docs/06 §1). */
   descriptionHtml: string;
   gameDetails: ProductGameDetail[];
-  images: string[];
+  images: ContentPhoto[];
   audience: string | null;
   featured: boolean;
   access: ProductAccess;
@@ -94,7 +96,7 @@ export function mapProductDetail(
     tagline: raw.tagline,
     descriptionHtml: sanitize(raw.description),
     gameDetails: mapGameDetails(raw.game_details),
-    images: imageUrls(raw.images, assetBase),
+    images: productImages(raw.images, assetBase),
     audience: raw.audience,
     featured: raw.featured,
     access: mapAccess(raw.access),
@@ -119,7 +121,7 @@ const DETAIL_FIELDS = [
   "featured",
   "stripe_product_id",
   "status",
-  { images: ["directus_files_id"] },
+  PRODUCT_IMAGE_FIELDS,
   ...LAB_PRODUCT_FIELDS,
   "meta_title",
   "meta_description",

@@ -56,6 +56,16 @@ visuel**, colonne de gauche ; titre, prix, puis formulaire ou achat à droite. O
 le résumé avant de saisir son e-mail. Sur mobile et dans l'ordre du document : titre et
 prix, visuel, description, formulaire ou achat, « Ce que contient l'outil ».
 
+**Visuels jamais rognés** *(retour du 2026-12-04 : le cadre 4:3 coupait le titre et le
+poulpe de ses bandeaux LinkedIn)*. Le cadrage suit le ratio natif du fichier
+(`utils/image-frame.ts`), sans réglage dans l'admin :
+- **bandeau** (largeur ≥ 1,6 × hauteur, tous les formats LinkedIn) : pleine largeur, à son
+  ratio, sur la carte comme sur la fiche ;
+- **paysage ou carré** : entier dans le cadre 4:3 de la carte (fond clair), à son ratio sur
+  la fiche ;
+- **portrait** (couverture A4…) : entier sur fond clair ; sur la fiche, hauteur plafonnée
+  pour ne pas repousser la description hors de l'écran.
+
 ## `/laboratoire/confirmation`
 - Commande déjà enregistrée par le webhook → « Merci », récap et bouton **« Télécharger »**
   (décompte partagé avec le mail, cf. `05` §6).

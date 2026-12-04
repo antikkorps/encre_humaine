@@ -5,6 +5,7 @@ import {
   type FileField,
   mapPhoto,
   mapSeo,
+  PHOTO_FIELDS,
   type RawSiteDefaults,
   records,
   safeHref,
@@ -194,9 +195,6 @@ export function mapShopPage(
     seo: mapSeo(raw, settings, assetBase),
   };
 }
-
-/** Sous-champs demandés pour une image expansée (dimensions natives + alt). */
-const PHOTO_FIELDS = ["id", "width", "height", "title", "description"] as const;
 
 /** Charge le contenu du Laboratoire (Directus published, lecture seule). */
 export async function loadShopPage(): Promise<ShopPageContent> {

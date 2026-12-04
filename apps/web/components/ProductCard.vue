@@ -8,24 +8,30 @@ const props = defineProps<{ product: ProductSummary }>();
 
 const to = computed(() => `/laboratoire/${props.product.slug}`);
 const unavailable = computed(() => props.product.available === false);
+const frame = computed(() => (props.product.image ? imageFrame(props.product.image) : null));
+const size = computed(() => (props.product.image ? naturalSize(props.product.image, 640) : null));
 </script>
 
 <template>
   <article class="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-ink/5 bg-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift">
-    <div class="relative overflow-hidden">
-      <!-- NuxtImg → provider Directus (srcset + webp). width/height = CLS. -->
+    <div class="relative overflow-hidden" :class="{ 'bg-paper': frame !== 'banner' }">
+      <!-- NuxtImg → provider Directus (srcset + webp). width/height = CLS. Visuel
+           toujours ENTIER (un `cover` coupait le titre des bandeaux d'Éléonore) :
+           un bandeau prend la largeur à son ratio, le reste se pose dans le
+           cadre 4:3 qui garde la grille alignée. -->
       <NuxtImg
-        v-if="product.image"
-        :src="product.image"
+        v-if="product.image && size"
+        :src="product.image.url"
         :alt="product.imageAlt ?? product.name"
-        width="640"
-        height="480"
-        fit="cover"
+        :width="size.width"
+        :height="size.height"
+        fit="inside"
         format="webp"
         sizes="100vw sm:50vw lg:400px"
         loading="lazy"
         decoding="async"
-        class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        class="w-full transition-transform duration-500 group-hover:scale-105"
+        :class="frame === 'banner' ? 'h-auto' : 'aspect-[4/3] object-contain p-4'"
       />
       <span
         v-if="unavailable"
