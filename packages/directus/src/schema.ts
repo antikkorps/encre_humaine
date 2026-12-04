@@ -743,7 +743,7 @@ const singletons: CollectionDef[] = [
         note: "Objet du mail. Repères : {prénom} et {document}. Vide = « Votre ressource : {document} »",
       }),
       f.textarea("free_mail_body", {
-        note: "Texte du mail, placé au-dessus du bouton de téléchargement. Repères : {prénom} et {document} (sans prénom, « Bonjour {prénom}, » devient « Bonjour, »). **gras** et [texte](/lien) acceptés, par exemple pour proposer un rendez-vous. Vide = texte par défaut",
+        note: "Texte du mail, placé au-dessus du bouton de téléchargement. Repères : {prénom} et {document} (sans prénom, « Bonjour {prénom}, » devient « Bonjour, »). **gras** et [texte](/lien) acceptés, par exemple pour proposer un rendez-vous. La signature « Eléonore - L'Encre Humaine » s'ajoute toute seule en bas du mail : inutile de l'écrire ici. Vide = texte par défaut",
       }),
       ...f.seoBlock(),
     ],
@@ -1148,3 +1148,14 @@ export const allCollections: CollectionDef[] = [
 
 /** Collections de contenu exposées en lecture à l'app (et éditables par l'éditrice). */
 export const contentCollections = allCollections.map((c) => c.collection);
+
+/**
+ * Tables de jonction des champs galerie, sous le nom que le bootstrap leur
+ * donne. Les droits de l'éditrice se calculent d'ici : recomposer le nom à la
+ * main (`<collection>_<champ>`) donnait des droits sur une table inexistante.
+ */
+export const junctionCollections: string[] = allCollections.flatMap((def) =>
+  def.fields.flatMap((spec) =>
+    spec.junction ? [String(spec.junction(def.collection).collection.collection)] : [],
+  ),
+);

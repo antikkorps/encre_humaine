@@ -9,6 +9,7 @@ import {
   fillTemplate,
 } from "~/utils/diagnostic-flow";
 import { recommendedOffers, scoreLines } from "~/utils/diagnostic-summary";
+import { EMAIL_SIGNATURE } from "./transactional-email-text";
 
 /**
  * Email du rapport de diagnostic (docs/11-diagnostics.md §Email) : scores,
@@ -77,7 +78,6 @@ function emailParts(input: DiagnosticEmailInput) {
 }
 type EmailParts = ReturnType<typeof emailParts>;
 
-const SIGNATURE = "Éléonore — L'Encre Humaine";
 const para = (s: string) => `<p style="margin:0 0 12px;line-height:1.55">${esc(s)}</p>`;
 const heading = (s: string) => `<h2 style="font-size:18px;margin:24px 0 12px">${esc(s)}</h2>`;
 
@@ -96,7 +96,7 @@ function renderHtml(e: EmailParts): string {
     ...e.cards.map(card),
     `<p style="margin:24px 0"><a href="${esc(e.booking)}" style="background:#d4a843;color:#1c2b4a;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">${esc(e.texts.ctaLabel)}</a></p>`,
     para(`Retrouver ce rapport en ligne : ${e.reportUrl}`),
-    para(SIGNATURE),
+    para(EMAIL_SIGNATURE),
     "</div>",
   ].join("\n");
 }
@@ -117,7 +117,7 @@ function renderText(e: EmailParts): string {
     `${e.texts.ctaLabel} : ${e.booking}`,
     `Retrouver ce rapport en ligne : ${e.reportUrl}`,
     "",
-    SIGNATURE,
+    EMAIL_SIGNATURE,
   ].join("\n");
 }
 

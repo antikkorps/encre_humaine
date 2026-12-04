@@ -1,6 +1,7 @@
 // Import EXPLICITE (pas d'auto-import `utils/` côté Nitro) : même convention
 // `**gras**` / `[texte](/lien)` que les champs texte du site.
 import { type AccentSegment, parseAccent } from "~/utils/accent";
+import { EMAIL_SIGNATURE } from "./transactional-email-text";
 
 /**
  * Mail d'une ressource gratuite — docs/05-shop.md §13.6. Objet et texte sont
@@ -29,7 +30,6 @@ const DEFAULT_BODY = [
   "",
   "Le lien reste valable 30 jours.",
 ].join("\n");
-const SIGNATURE = "Éléonore — L'Encre Humaine";
 
 /** {prénom}, {Prénom}, {prenom}, { prénom } : toutes les saisies plausibles. */
 const FIRST_NAME_RE = /\{\s*pr[ée]nom\s*\}/gi;
@@ -107,7 +107,7 @@ function renderHtml(body: string, input: FreeDownloadEmailInput): string {
           ),
         ]
       : []),
-    `<p style="margin:24px 0 0;line-height:1.55">${esc(SIGNATURE)}</p>`,
+    `<p style="margin:24px 0 0;line-height:1.55">${esc(EMAIL_SIGNATURE)}</p>`,
     "</div>",
   ].join("\n");
 }
@@ -124,7 +124,7 @@ function renderText(body: string, input: FreeDownloadEmailInput): string {
       ? ["", `Confirmer mon inscription aux Tentacules : ${input.confirmUrl}`]
       : []),
     "",
-    SIGNATURE,
+    EMAIL_SIGNATURE,
   ].join("\n");
 }
 
