@@ -310,6 +310,36 @@ collections:
       versioning: false
     schema:
       name: home_page
+  - collection: lab_families
+    meta:
+      accountability: all
+      archive_app_filter: true
+      archive_field: status
+      archive_value: archived
+      collapse: open
+      collection: lab_families
+      color: null
+      display_template: null
+      group: null
+      hidden: false
+      icon: category
+      item_duplication_fields: null
+      note: >-
+        Familles d'outils du Laboratoire : les cartes « Ce que vous trouverez »
+        de /laboratoire. Un outil (produit) se range dans une famille.
+      preview_url: null
+      singleton: false
+      sort: null
+      sort_field: sort
+      translations:
+        - language: fr-FR
+          plural: familles
+          singular: famille
+          translation: Familles du Laboratoire
+      unarchive_value: draft
+      versioning: false
+    schema:
+      name: lab_families
   - collection: legal_documents
     meta:
       accountability: all
@@ -421,13 +451,17 @@ collections:
       icon: casino
       item_duplication_fields: null
       note: >-
-        Contenu éditorial des produits de la boutique (serious games & autres).
-        AUCUN prix/stock (→ Stripe). Lien stripe_product_id.
+        Outils du Laboratoire : ressources gratuites (contre un formulaire) et
+        produits payants. AUCUN prix (→ Stripe, lien stripe_product_id).
       preview_url: null
       singleton: false
       sort: null
       sort_field: sort
-      translations: null
+      translations:
+        - language: fr-FR
+          plural: outils
+          singular: outil
+          translation: Outils du Laboratoire
       unarchive_value: draft
       versioning: false
     schema:
@@ -456,6 +490,40 @@ collections:
       versioning: false
     schema:
       name: products_files
+  - collection: resource_downloads
+    meta:
+      accountability: all
+      archive_app_filter: true
+      archive_field: null
+      archive_value: null
+      collapse: open
+      collection: resource_downloads
+      color: null
+      display_template: '{{email}} — {{product_name}}'
+      group: null
+      hidden: false
+      icon: download
+      item_duplication_fields: null
+      note: >-
+        Ressources gratuites du Laboratoire demandées par formulaire. Liste en
+        lecture seule ; la corbeille supprime définitivement (demande
+        d'effacement). N'écrivez qu'aux personnes dont la case « Accepte d'être
+        recontacté·e » est cochée : les autres ont donné leur adresse pour
+        recevoir la ressource, pas pour être sollicitées. E-mail et prénom
+        s'effacent d'eux-mêmes après 12 mois.
+      preview_url: null
+      singleton: false
+      sort: null
+      sort_field: '-created_at'
+      translations:
+        - language: fr-FR
+          plural: téléchargements
+          singular: téléchargement
+          translation: Téléchargements
+      unarchive_value: null
+      versioning: false
+    schema:
+      name: resource_downloads
   - collection: resources
     meta:
       accountability: all
@@ -468,14 +536,21 @@ collections:
       display_template: null
       group: null
       hidden: false
-      icon: download
+      icon: redeem
       item_duplication_fields: null
-      note: Lead magnets (guides/checklists). Fichier sur R2.
+      note: >-
+        Ne sert qu'à nommer le cadeau de bienvenue de la newsletter. Les
+        ressources à télécharger (gratuites ou payantes) se créent dans « Outils
+        du Laboratoire ».
       preview_url: null
       singleton: false
       sort: null
       sort_field: sort
-      translations: null
+      translations:
+        - language: fr-FR
+          plural: cadeaux de bienvenue
+          singular: cadeau de bienvenue
+          translation: Cadeau de bienvenue (newsletter)
       unarchive_value: draft
       versioning: false
     schema:
@@ -6494,7 +6569,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 1
       special: null
       translations:
         - language: fr-FR
@@ -6536,7 +6611,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 2
       special: null
       translations:
         - language: fr-FR
@@ -6578,7 +6653,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 4
       special: null
       translations:
         - language: fr-FR
@@ -6620,7 +6695,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 7
       special: null
       translations:
         - language: fr-FR
@@ -6662,7 +6737,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 8
       special: null
       translations:
         - language: fr-FR
@@ -6718,7 +6793,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: null
+      sort: 9
       special: null
       translations:
         - language: fr-FR
@@ -6760,7 +6835,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 10
       special: null
       translations:
         - language: fr-FR
@@ -6802,7 +6877,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 11
       special: null
       translations:
         - language: fr-FR
@@ -6844,7 +6919,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 12
       special: null
       translations:
         - language: fr-FR
@@ -6886,7 +6961,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 3
       special: null
       translations:
         - language: fr-FR
@@ -6928,7 +7003,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 5
       special: null
       translations:
         - language: fr-FR
@@ -6970,7 +7045,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 6
       special: null
       translations:
         - language: fr-FR
@@ -10718,7 +10793,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 1
       special: null
       translations:
         - language: fr-FR
@@ -10760,7 +10835,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 2
       special: null
       translations:
         - language: fr-FR
@@ -10802,7 +10877,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 3
       special: null
       translations:
         - language: fr-FR
@@ -10858,7 +10933,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: null
+      sort: 4
       special: null
       translations:
         - language: fr-FR
@@ -10900,11 +10975,11 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 6
       special: null
       translations:
         - language: fr-FR
-          translation: Résultat (scores, niveaux, offres)
+          translation: Résultat (codes techniques)
       validation: null
       validation_message: null
       width: full
@@ -10942,11 +11017,11 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 7
       special: null
       translations:
         - language: fr-FR
-          translation: Réponses
+          translation: Réponses (codes techniques)
       validation: null
       validation_message: null
       width: full
@@ -10984,7 +11059,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 8
       special: null
       translations:
         - language: fr-FR
@@ -11026,7 +11101,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 9
       special: null
       translations:
         - language: fr-FR
@@ -11068,7 +11143,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 10
       special: null
       translations:
         - language: fr-FR
@@ -11110,7 +11185,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 11
       special: null
       translations:
         - language: fr-FR
@@ -11152,7 +11227,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 12
       special: null
       translations:
         - language: fr-FR
@@ -11194,7 +11269,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 13
       special: null
       translations:
         - language: fr-FR
@@ -11236,7 +11311,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 14
       special: null
       translations:
         - language: fr-FR
@@ -11278,7 +11353,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: null
+      sort: 15
       special: null
       translations:
         - language: fr-FR
@@ -11295,6 +11370,48 @@ fields:
       numeric_precision: null
       numeric_scale: null
       is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: diagnostics
+    field: summary
+    type: text
+    meta:
+      collection: diagnostics
+      conditions: null
+      display: null
+      display_options: null
+      field: summary
+      group: null
+      hidden: false
+      interface: input-multiline
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 5
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Réponses en clair
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: summary
+      table: diagnostics
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
       is_unique: false
       is_indexed: false
       is_primary_key: false
@@ -14743,6 +14860,673 @@ fields:
       data_type: character varying
       default_value: null
       max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: id
+    type: uuid
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: id
+      group: null
+      hidden: true
+      interface: input
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 1
+      special:
+        - uuid
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: id
+      table: lab_families
+      data_type: uuid
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: true
+      is_indexed: false
+      is_primary_key: true
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: icon
+    type: string
+    meta:
+      collection: lab_families
+      conditions: null
+      display: labels
+      display_options:
+        choices:
+          - text: Lisibilité / œil (visibility)
+            value: visibility
+          - text: Cap / drapeau (flag)
+            value: flag
+          - text: Priorités / liste numérotée (format-list-numbered)
+            value: format-list-numbered
+          - text: Base / couches (layers)
+            value: layers
+          - text: Document / compétences (description)
+            value: description
+          - text: Équipe / managers (group)
+            value: group
+          - text: Outils / réglages (settings)
+            value: settings
+          - text: Croissance (trending-up)
+            value: trending-up
+          - text: Temps / court terme (schedule)
+            value: schedule
+          - text: Analyse (analytics)
+            value: analytics
+          - text: Entretien / échange (forum)
+            value: forum
+          - text: Écarts / comparaison (difference)
+            value: difference
+          - text: Parcours / feuille de route (route)
+            value: route
+          - text: Restitution / prise de parole (record-voice-over)
+            value: record-voice-over
+          - text: Format / calendrier (event)
+            value: event
+          - text: Investissement / tarif (payments)
+            value: payments
+          - text: Constat / idée (lightbulb)
+            value: lightbulb
+          - text: Observation / insight (insights)
+            value: insights
+          - text: Validation / coche (check-circle)
+            value: check-circle
+          - text: Confiance / partenariat (handshake)
+            value: handshake
+          - text: Collectif / équipes (groups)
+            value: groups
+          - text: Posture / psychologie (psychology)
+            value: psychology
+          - text: Diversité / collaboration (diversity-3)
+            value: diversity-3
+          - text: Équilibre / cadre (balance)
+            value: balance
+          - text: Élan / lancement (rocket-launch)
+            value: rocket-launch
+          - text: Exigence / qualité (workspace-premium)
+            value: workspace-premium
+          - text: Cohérence / liens (hub)
+            value: hub
+          - text: Exploration / boussole (explore)
+            value: explore
+          - text: Apprentissage / lecture (menu-book)
+            value: menu-book
+          - text: Formation (school)
+            value: school
+          - text: Développement personnel (self-improvement)
+            value: self-improvement
+          - text: Recherche d'emploi (person-search)
+            value: person-search
+          - text: Plan d'action / checklist (checklist)
+            value: checklist
+          - text: Chronologie / étapes (timeline)
+            value: timeline
+          - text: Objectif / cible (target)
+            value: target
+          - text: Levier / clé (key)
+            value: key
+          - text: Inspiration / idée (emoji-objects)
+            value: emoji-objects
+          - text: Laboratoire / expérimentation (science)
+            value: science
+          - text: Jeu pédagogique / dés (casino)
+            value: casino
+          - text: Carnet / prise de notes (edit-note)
+            value: edit-note
+        showAsDot: false
+      field: icon
+      group: null
+      hidden: false
+      interface: select-dropdown
+      note: Icône de la carte
+      options:
+        choices:
+          - text: Lisibilité / œil (visibility)
+            value: visibility
+          - text: Cap / drapeau (flag)
+            value: flag
+          - text: Priorités / liste numérotée (format-list-numbered)
+            value: format-list-numbered
+          - text: Base / couches (layers)
+            value: layers
+          - text: Document / compétences (description)
+            value: description
+          - text: Équipe / managers (group)
+            value: group
+          - text: Outils / réglages (settings)
+            value: settings
+          - text: Croissance (trending-up)
+            value: trending-up
+          - text: Temps / court terme (schedule)
+            value: schedule
+          - text: Analyse (analytics)
+            value: analytics
+          - text: Entretien / échange (forum)
+            value: forum
+          - text: Écarts / comparaison (difference)
+            value: difference
+          - text: Parcours / feuille de route (route)
+            value: route
+          - text: Restitution / prise de parole (record-voice-over)
+            value: record-voice-over
+          - text: Format / calendrier (event)
+            value: event
+          - text: Investissement / tarif (payments)
+            value: payments
+          - text: Constat / idée (lightbulb)
+            value: lightbulb
+          - text: Observation / insight (insights)
+            value: insights
+          - text: Validation / coche (check-circle)
+            value: check-circle
+          - text: Confiance / partenariat (handshake)
+            value: handshake
+          - text: Collectif / équipes (groups)
+            value: groups
+          - text: Posture / psychologie (psychology)
+            value: psychology
+          - text: Diversité / collaboration (diversity-3)
+            value: diversity-3
+          - text: Équilibre / cadre (balance)
+            value: balance
+          - text: Élan / lancement (rocket-launch)
+            value: rocket-launch
+          - text: Exigence / qualité (workspace-premium)
+            value: workspace-premium
+          - text: Cohérence / liens (hub)
+            value: hub
+          - text: Exploration / boussole (explore)
+            value: explore
+          - text: Apprentissage / lecture (menu-book)
+            value: menu-book
+          - text: Formation (school)
+            value: school
+          - text: Développement personnel (self-improvement)
+            value: self-improvement
+          - text: Recherche d'emploi (person-search)
+            value: person-search
+          - text: Plan d'action / checklist (checklist)
+            value: checklist
+          - text: Chronologie / étapes (timeline)
+            value: timeline
+          - text: Objectif / cible (target)
+            value: target
+          - text: Levier / clé (key)
+            value: key
+          - text: Inspiration / idée (emoji-objects)
+            value: emoji-objects
+          - text: Laboratoire / expérimentation (science)
+            value: science
+          - text: Jeu pédagogique / dés (casino)
+            value: casino
+          - text: Carnet / prise de notes (edit-note)
+            value: edit-note
+      readonly: false
+      required: false
+      searchable: true
+      sort: 1
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: icon
+      table: lab_families
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: availability
+    type: string
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: availability
+      group: null
+      hidden: false
+      interface: input
+      note: >-
+        Petit statut en pied de carte (ex. « En cours de conception »). Masqué
+        dès qu'un outil de la famille est disponible.
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 2
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: availability
+      table: lab_families
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: title
+    type: string
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: title
+      group: null
+      hidden: false
+      interface: input
+      note: null
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 3
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: title
+      table: lab_families
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: slug
+    type: string
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: slug
+      group: null
+      hidden: false
+      interface: input
+      note: Identifiant d'URL (kebab-case)
+      options:
+        slug: true
+        trim: true
+      readonly: false
+      required: true
+      searchable: true
+      sort: 4
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: slug
+      table: lab_families
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: true
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: body
+    type: text
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: body
+      group: null
+      hidden: false
+      interface: input-multiline
+      note: Description de la famille
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 5
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: body
+      table: lab_families
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: status
+    type: string
+    meta:
+      collection: lab_families
+      conditions: null
+      display: labels
+      display_options:
+        choices:
+          - text: $t:published
+            value: published
+          - text: $t:draft
+            value: draft
+          - text: $t:archived
+            value: archived
+        showAsDot: true
+      field: status
+      group: null
+      hidden: false
+      interface: select-dropdown
+      note: null
+      options:
+        choices:
+          - text: $t:published
+            value: published
+          - text: $t:draft
+            value: draft
+          - text: $t:archived
+            value: archived
+      readonly: false
+      required: false
+      searchable: true
+      sort: 6
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: status
+      table: lab_families
+      data_type: character varying
+      default_value: draft
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: sort
+    type: integer
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: sort
+      group: null
+      hidden: true
+      interface: input
+      note: null
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 7
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: sort
+      table: lab_families
+      data_type: integer
+      default_value: null
+      max_length: null
+      numeric_precision: 32
+      numeric_scale: 0
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: date_created
+    type: timestamp
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: date_created
+      group: null
+      hidden: true
+      interface: datetime
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 8
+      special:
+        - date-created
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: date_created
+      table: lab_families
+      data_type: timestamp with time zone
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: date_updated
+    type: timestamp
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: date_updated
+      group: null
+      hidden: true
+      interface: datetime
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 9
+      special:
+        - date-updated
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: date_updated
+      table: lab_families
+      data_type: timestamp with time zone
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: user_created
+    type: uuid
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: user_created
+      group: null
+      hidden: true
+      interface: select-dropdown-m2o
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 10
+      special:
+        - user-created
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: user_created
+      table: lab_families
+      data_type: uuid
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: lab_families
+    field: user_updated
+    type: uuid
+    meta:
+      collection: lab_families
+      conditions: null
+      display: null
+      display_options: null
+      field: user_updated
+      group: null
+      hidden: true
+      interface: select-dropdown-m2o
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 11
+      special:
+        - user-updated
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: user_updated
+      table: lab_families
+      data_type: uuid
+      default_value: null
+      max_length: null
       numeric_precision: null
       numeric_scale: null
       is_nullable: true
@@ -21597,12 +22381,14 @@ fields:
       group: null
       hidden: false
       interface: input
-      note: Lien vers Stripe (source des prix/stock)
+      note: >-
+        Produit payant seulement : identifiant du produit dans Stripe (prod_…).
+        Laisser vide pour un gratuit.
       options: null
       readonly: false
-      required: true
+      required: false
       searchable: true
-      sort: 1
+      sort: 2
       special: null
       translations: null
       validation: null
@@ -21616,7 +22402,7 @@ fields:
       max_length: 255
       numeric_precision: null
       numeric_scale: null
-      is_nullable: false
+      is_nullable: true
       is_unique: false
       is_indexed: false
       is_primary_key: false
@@ -21642,7 +22428,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 2
+      sort: 5
       special: null
       translations: null
       validation: null
@@ -21684,7 +22470,7 @@ fields:
       readonly: false
       required: true
       searchable: true
-      sort: 3
+      sort: 6
       special: null
       translations: null
       validation: null
@@ -21724,7 +22510,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 4
+      sort: 7
       special: null
       translations: null
       validation: null
@@ -21764,7 +22550,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 5
+      sort: 8
       special: null
       translations: null
       validation: null
@@ -21804,7 +22590,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 6
+      sort: 9
       special:
         - files
       translations: null
@@ -21843,7 +22629,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 7
+      sort: 10
       special:
         - cast-json
       translations: null
@@ -21899,7 +22685,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 8
+      sort: 11
       special: null
       translations: null
       validation: null
@@ -21939,7 +22725,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 9
+      sort: 12
       special:
         - cast-boolean
       translations: null
@@ -21981,7 +22767,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 10
+      sort: 13
       special:
         - alias
         - no-data
@@ -22006,7 +22792,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 11
+      sort: 14
       special: null
       translations: null
       validation: null
@@ -22046,7 +22832,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 12
+      sort: 15
       special: null
       translations: null
       validation: null
@@ -22086,7 +22872,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 13
+      sort: 16
       special:
         - file
       translations: null
@@ -22127,7 +22913,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 14
+      sort: 17
       special:
         - cast-boolean
       translations: null
@@ -22183,7 +22969,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 15
+      sort: 18
       special: null
       translations: null
       validation: null
@@ -22223,7 +23009,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 16
+      sort: 19
       special: null
       translations: null
       validation: null
@@ -22263,7 +23049,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 17
+      sort: 20
       special:
         - date-created
       translations: null
@@ -22304,7 +23090,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 18
+      sort: 21
       special:
         - date-updated
       translations: null
@@ -22345,7 +23131,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 19
+      sort: 22
       special:
         - user-created
       translations: null
@@ -22386,7 +23172,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 20
+      sort: 23
       special:
         - user-updated
       translations: null
@@ -22410,6 +23196,144 @@ fields:
       has_auto_increment: false
       foreign_key_table: null
       foreign_key_column: null
+  - collection: products
+    field: access
+    type: string
+    meta:
+      collection: products
+      conditions: null
+      display: labels
+      display_options:
+        choices:
+          - text: Payant
+            value: paid
+          - text: Gratuit
+            value: free
+        showAsDot: false
+      field: access
+      group: null
+      hidden: false
+      interface: select-dropdown
+      note: >-
+        Gratuit = téléchargeable contre un formulaire, sans Stripe, visible même
+        si la vente est fermée. Payant = identifiant Stripe obligatoire.
+      options:
+        choices:
+          - text: Payant
+            value: paid
+          - text: Gratuit
+            value: free
+      readonly: false
+      required: true
+      searchable: true
+      sort: 1
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: access
+      table: products
+      data_type: character varying
+      default_value: paid
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: products
+    field: family
+    type: uuid
+    meta:
+      collection: products
+      conditions: null
+      display: related-values
+      display_options: null
+      field: family
+      group: null
+      hidden: false
+      interface: select-dropdown-m2o
+      note: Carte du Laboratoire où ranger cet outil (ex. « Guides & méthodes »)
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 3
+      special:
+        - m2o
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: family
+      table: products
+      data_type: uuid
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: lab_families
+      foreign_key_column: id
+  - collection: products
+    field: download_file
+    type: uuid
+    meta:
+      collection: products
+      conditions: null
+      display: null
+      display_options: null
+      field: download_file
+      group: null
+      hidden: false
+      interface: file
+      note: >-
+        Le fichier remis à la personne (PDF ou ZIP). Jamais public : il n'est
+        servi qu'après le formulaire ou l'achat. Sans fichier, l'outil
+        n'apparaît pas sur le site.
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 4
+      special:
+        - file
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: download_file
+      table: products
+      data_type: uuid
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: directus_files
+      foreign_key_column: id
   - collection: products_files
     field: id
     type: integer
@@ -22562,6 +23486,650 @@ fields:
       numeric_precision: 32
       numeric_scale: 0
       is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: created_at
+    type: timestamp
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: created_at
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 1
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Demandé le
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: created_at
+      table: resource_downloads
+      data_type: timestamp with time zone
+      default_value: now()
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: true
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: product_name
+    type: text
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: product_name
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 2
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Ressource
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: product_name
+      table: resource_downloads
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: email
+    type: text
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: email
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 3
+      special: null
+      translations:
+        - language: fr-FR
+          translation: E-mail
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: email
+      table: resource_downloads
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: true
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: first_name
+    type: text
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: first_name
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 4
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Prénom
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: first_name
+      table: resource_downloads
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: profile
+    type: unknown
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: labels
+      display_options:
+        choices:
+          - text: Dirigeant·e ou RH
+            value: leader_hr
+          - text: Manager
+            value: manager
+          - text: En transition
+            value: transition
+      field: profile
+      group: null
+      hidden: false
+      interface: select-dropdown
+      note: null
+      options:
+        choices:
+          - text: Dirigeant·e ou RH
+            value: leader_hr
+          - text: Manager
+            value: manager
+          - text: En transition
+            value: transition
+      readonly: true
+      required: false
+      searchable: true
+      sort: 5
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Vous êtes plutôt…
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: profile
+      table: resource_downloads
+      data_type: download_profile
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: contact_ok
+    type: boolean
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: contact_ok
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 6
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Accepte d'être recontacté·e
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: contact_ok
+      table: resource_downloads
+      data_type: boolean
+      default_value: false
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: newsletter_opt_in
+    type: boolean
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: newsletter_opt_in
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 7
+      special: null
+      translations:
+        - language: fr-FR
+          translation: A demandé les Tentacules
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: newsletter_opt_in
+      table: resource_downloads
+      data_type: boolean
+      default_value: false
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: download_count
+    type: integer
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: download_count
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 8
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Nombre de téléchargements
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: download_count
+      table: resource_downloads
+      data_type: integer
+      default_value: 0
+      max_length: null
+      numeric_precision: 32
+      numeric_scale: 0
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: email_sent
+    type: boolean
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: email_sent
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 9
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Mail parti
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: email_sent
+      table: resource_downloads
+      data_type: boolean
+      default_value: false
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: source_page
+    type: text
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: source_page
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 10
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Page d'origine
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: source_page
+      table: resource_downloads
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: product_slug
+    type: text
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: product_slug
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 11
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Identifiant de la ressource
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: product_slug
+      table: resource_downloads
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: true
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: expires_at
+    type: timestamp
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: expires_at
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 12
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Lien valable jusqu'au
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: expires_at
+      table: resource_downloads
+      data_type: timestamp with time zone
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: anonymized_at
+    type: timestamp
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: anonymized_at
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 13
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Anonymisé le
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: anonymized_at
+      table: resource_downloads
+      data_type: timestamp with time zone
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: token_hash
+    type: text
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: token_hash
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 14
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Empreinte du lien
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: token_hash
+      table: resource_downloads
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: resource_downloads
+    field: updated_at
+    type: timestamp
+    meta:
+      collection: resource_downloads
+      conditions: null
+      display: null
+      display_options: null
+      field: updated_at
+      group: null
+      hidden: false
+      interface: null
+      note: null
+      options: null
+      readonly: true
+      required: false
+      searchable: true
+      sort: 15
+      special: null
+      translations:
+        - language: fr-FR
+          translation: Mis à jour le
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: updated_at
+      table: resource_downloads
+      data_type: timestamp with time zone
+      default_value: now()
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: false
       is_unique: false
       is_indexed: false
       is_primary_key: false
@@ -24406,7 +25974,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 28
+      sort: 31
       special:
         - alias
         - no-data
@@ -24431,7 +25999,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 29
+      sort: 32
       special: null
       translations: null
       validation: null
@@ -24471,7 +26039,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 30
+      sort: 33
       special: null
       translations: null
       validation: null
@@ -24511,7 +26079,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 31
+      sort: 34
       special:
         - file
       translations: null
@@ -24552,7 +26120,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 32
+      sort: 35
       special:
         - cast-boolean
       translations: null
@@ -24736,8 +26304,9 @@ fields:
       hidden: false
       interface: list
       note: >-
-        Familles d'outils : icône + titre + description + statut (ex. « En cours
-        de conception »)
+        ANCIEN emplacement des familles d'outils : elles vivent désormais dans
+        la collection « Familles du Laboratoire » (ce champ ne sert plus que si
+        elle est vide)
       options:
         fields:
           - field: icon
@@ -25635,6 +27204,118 @@ fields:
       width: full
     schema:
       name: newsletter_body
+      table: shop_page
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: shop_page
+    field: free_mail_divider
+    type: alias
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: free_mail_divider
+      group: null
+      hidden: false
+      interface: presentation-divider
+      note: null
+      options:
+        title: Mail des ressources gratuites
+      readonly: false
+      required: false
+      searchable: true
+      sort: 28
+      special:
+        - alias
+        - no-data
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+  - collection: shop_page
+    field: free_mail_subject
+    type: string
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: free_mail_subject
+      group: null
+      hidden: false
+      interface: input
+      note: >-
+        Objet du mail. Repères : {prénom} et {document}. Vide = « Votre
+        ressource : {document} »
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 29
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: free_mail_subject
+      table: shop_page
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: shop_page
+    field: free_mail_body
+    type: text
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: free_mail_body
+      group: null
+      hidden: false
+      interface: input-multiline
+      note: >-
+        Texte du mail, placé au-dessus du bouton de téléchargement. Repères :
+        {prénom} et {document} (sans prénom, « Bonjour {prénom}, » devient «
+        Bonjour, »). **gras** et [texte](/lien) acceptés, par exemple pour
+        proposer un rendez-vous. Vide = texte par défaut
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 30
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: free_mail_body
       table: shop_page
       data_type: text
       default_value: null
@@ -27945,6 +29626,48 @@ relations:
       foreign_key_table: directus_files
       foreign_key_column: id
       constraint_name: products_og_image_foreign
+      on_update: NO ACTION
+      on_delete: SET NULL
+  - collection: products
+    field: family
+    related_collection: lab_families
+    meta:
+      junction_field: null
+      many_collection: products
+      many_field: family
+      one_allowed_collections: null
+      one_collection: lab_families
+      one_collection_field: null
+      one_deselect_action: nullify
+      one_field: null
+      sort_field: null
+    schema:
+      table: products
+      column: family
+      foreign_key_table: lab_families
+      foreign_key_column: id
+      constraint_name: products_family_foreign
+      on_update: NO ACTION
+      on_delete: SET NULL
+  - collection: products
+    field: download_file
+    related_collection: directus_files
+    meta:
+      junction_field: null
+      many_collection: products
+      many_field: download_file
+      one_allowed_collections: null
+      one_collection: directus_files
+      one_collection_field: null
+      one_deselect_action: nullify
+      one_field: null
+      sort_field: null
+    schema:
+      table: products
+      column: download_file
+      foreign_key_table: directus_files
+      foreign_key_column: id
+      constraint_name: products_download_file_foreign
       on_update: NO ACTION
       on_delete: SET NULL
   - collection: products_files

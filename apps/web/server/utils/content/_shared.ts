@@ -1,5 +1,5 @@
 /**
- * Helpers partagés des loaders de contenu (DRY — docs/CLAUDE.md §Principes).
+ * Helpers partagés des loaders de contenu (DRY — CLAUDE.md §Principes).
  * Coercion des champs Directus (`unknown` pour les répéteurs JSON, `string |
  * DirectusFile` pour les fichiers) et résolution SEO commune à toutes les pages.
  * Tout est **pur** (testable sans réseau).

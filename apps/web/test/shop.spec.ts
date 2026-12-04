@@ -5,16 +5,24 @@
 // (Directus published + prix Stripe actif), sans jamais de prix en dur.
 import type Stripe from "stripe";
 import { describe, expect, it } from "vitest";
+import { buildPriceMap, type CatalogProductInput, mergeCatalog } from "../server/utils/shop";
 import {
-  buildPriceMap,
-  type CatalogProductInput,
   mapGameDetails,
   mapProductDetail,
-  mergeCatalog,
   type ProductDetailInput,
-} from "../server/utils/shop";
+} from "../server/utils/shop-detail";
 
 const ASSET_BASE = "https://cms.example.fr";
+// Ces cas portent sur la VENTE : vente ouverte, outils payants dotés d'un fichier.
+// Les ressources gratuites ont leur suite (lab-product.spec.ts).
+const OPEN = { shopEnabled: true };
+const FILE = {
+  id: "f-zip",
+  type: "application/zip",
+  filesize: "812000",
+  filename_download: "jeu.zip",
+};
+const FILE_INFO = { format: "ZIP", size: 812000 };
 
 function price(p: {
   id?: string;
@@ -42,6 +50,8 @@ function product(over: Partial<CatalogProductInput>): CatalogProductInput {
     featured: false,
     stripe_product_id: "prod_1",
     status: "published",
+    access: "paid",
+    download_file: FILE,
     ...over,
   };
 }
@@ -64,18 +74,23 @@ describe("mergeCatalog", () => {
   const priceMap = buildPriceMap([price({ id: "p_ok", product: { id: "prod_1", active: true } })]);
 
   it("expose un produit published avec prix actif (prix résolu depuis Stripe)", () => {
-    const out = mergeCatalog([product({})], priceMap, ASSET_BASE);
+    const out = mergeCatalog([product({})], priceMap, ASSET_BASE, OPEN);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ slug: "jeu", priceId: "p_ok", unitAmount: 2900 });
   });
 
   it("exclut un produit sans prix Stripe actif (non achetable)", () => {
-    const out = mergeCatalog([product({ stripe_product_id: "prod_absent" })], priceMap, ASSET_BASE);
+    const out = mergeCatalog(
+      [product({ stripe_product_id: "prod_absent" })],
+      priceMap,
+      ASSET_BASE,
+      OPEN,
+    );
     expect(out).toEqual([]);
   });
 
   it("exclut un produit non published (défense en profondeur)", () => {
-    const out = mergeCatalog([product({ status: "draft" })], priceMap, ASSET_BASE);
+    const out = mergeCatalog([product({ status: "draft" })], priceMap, ASSET_BASE, OPEN);
     expect(out).toEqual([]);
   });
 
@@ -84,6 +99,7 @@ describe("mergeCatalog", () => {
       [product({ images: [{ directus_files_id: "file-abc" }, { directus_files_id: null }] })],
       priceMap,
       ASSET_BASE,
+      OPEN,
     );
     expect(out[0]?.images).toEqual([`${ASSET_BASE}/assets/file-abc`]);
   });
@@ -129,6 +145,7 @@ describe("mapProductDetail", () => {
         meta_title: "",
       }),
       activePrice,
+      FILE_INFO,
       { brand_name: "L'Encre Humaine", default_meta_description: "Jeux." },
       ASSET_BASE,
       wrap,
@@ -148,8 +165,8 @@ describe("mapProductDetail", () => {
   });
 
   it("description vide → chaîne vide (section masquée côté page)", () => {
-    expect(mapProductDetail(detail({}), activePrice, {}, ASSET_BASE, wrap).descriptionHtml).toBe(
-      "",
-    );
+    expect(
+      mapProductDetail(detail({}), activePrice, FILE_INFO, {}, ASSET_BASE, wrap).descriptionHtml,
+    ).toBe("");
   });
 });

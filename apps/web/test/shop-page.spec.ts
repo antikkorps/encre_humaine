@@ -20,8 +20,14 @@ describe("mapLabItems", () => {
         "bruit",
       ]),
     ).toEqual([
-      { icon: "casino", title: "Jeux", body: "Apprendre en jouant.", status: "En cours" },
-      { icon: "", title: "", body: "Sans titre", status: "" },
+      {
+        slug: null,
+        icon: "casino",
+        title: "Jeux",
+        body: "Apprendre en jouant.",
+        status: "En cours",
+      },
+      { slug: null, icon: "", title: "", body: "Sans titre", status: "" },
     ]);
   });
 
@@ -105,5 +111,33 @@ describe("mapShopPage", () => {
     const c = mapShopPage({ focus_body: "<p>x</p>" }, {}, BASE, wrap);
     expect(c.focus?.title).toBeNull();
     expect(c.focus?.bodyHtml).toBe("clean(<p>x</p>)");
+  });
+
+  // docs/05-shop.md §3 : les familles vivent dans la collection `lab_families`
+  // (un outil peut s'y rattacher) ; le répéteur d'origine n'est plus qu'un repli.
+  it("prend les familles dans lab_families, avec leur slug, et retombe sur le répéteur", () => {
+    const raw = { catalog_items: [{ icon: "casino", title: "Ancienne carte", status: "Bientôt" }] };
+    const families = [
+      {
+        slug: "guides-methodes",
+        icon: "route",
+        title: "Guides & méthodes",
+        body: "Pour structurer.",
+        availability: "En cours de conception",
+      },
+      { slug: "vide", icon: null, title: " ", body: null, availability: null },
+    ];
+    expect(mapShopPage(raw, {}, BASE, wrap, families).catalog?.items).toEqual([
+      {
+        slug: "guides-methodes",
+        icon: "route",
+        title: "Guides & méthodes",
+        body: "Pour structurer.",
+        status: "En cours de conception",
+      },
+    ]);
+    expect(mapShopPage(raw, {}, BASE, wrap, []).catalog?.items).toEqual([
+      { slug: null, icon: "casino", title: "Ancienne carte", body: "", status: "Bientôt" },
+    ]);
   });
 });

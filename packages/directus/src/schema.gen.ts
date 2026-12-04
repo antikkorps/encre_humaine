@@ -10,6 +10,8 @@ export interface DirectusFile {
   title: string | null;
   description: string | null;
   type: string | null;
+  /** Octets, renvoyés en chaîne (bigint) : poids affiché des fichiers à télécharger. */
+  filesize: string | null;
   width: number | null;
   height: number | null;
 }
@@ -271,6 +273,7 @@ export interface Diagnostics {
   device: string | null;
   report_token_hash: string;
   updated_at: string;
+  summary: string | null;
 }
 
 export interface FaqItems {
@@ -343,6 +346,21 @@ export interface HomePage {
   method_eyebrow: string | null;
   faq_eyebrow: string | null;
   faq_title: string | null;
+}
+
+export interface LabFamilies {
+  id: string;
+  icon: string | null;
+  availability: string | null;
+  title: string | null;
+  slug: string;
+  body: string | null;
+  status: string;
+  sort: number | null;
+  date_created: string | null;
+  date_updated: string | null;
+  user_created: string | null;
+  user_updated: string | null;
 }
 
 export interface LegalDocuments {
@@ -504,7 +522,7 @@ export interface OrgHubPage {
 
 export interface Products {
   id: string;
-  stripe_product_id: string;
+  stripe_product_id: string | null;
   name: string | null;
   slug: string;
   tagline: string | null;
@@ -523,6 +541,9 @@ export interface Products {
   date_updated: string | null;
   user_created: string | null;
   user_updated: string | null;
+  access: string;
+  family: string | LabFamilies | null;
+  download_file: string | DirectusFile | null;
 }
 
 export interface ProductsFiles {
@@ -530,6 +551,24 @@ export interface ProductsFiles {
   products_id: string | Products | null;
   directus_files_id: string | DirectusFile | null;
   sort: number | null;
+}
+
+export interface ResourceDownloads {
+  created_at: string;
+  product_name: string;
+  email: string | null;
+  first_name: string | null;
+  profile: string | null;
+  contact_ok: boolean;
+  newsletter_opt_in: boolean;
+  download_count: number;
+  email_sent: boolean;
+  source_page: string | null;
+  product_slug: string;
+  expires_at: string;
+  anonymized_at: string | null;
+  token_hash: string;
+  updated_at: string;
 }
 
 export interface Resources {
@@ -600,6 +639,8 @@ export interface ShopPage {
   why_items: unknown | null;
   newsletter_title: string | null;
   newsletter_body: string | null;
+  free_mail_subject: string | null;
+  free_mail_body: string | null;
 }
 
 export interface SiteSettings {
@@ -662,12 +703,14 @@ export interface Schema {
   diagnostics: Diagnostics[];
   faq_items: FaqItems[];
   home_page: HomePage;
+  lab_families: LabFamilies[];
   legal_documents: LegalDocuments[];
   newsletter_page: NewsletterPage;
   offers: Offers[];
   org_hub_page: OrgHubPage;
   products: Products[];
   products_files: ProductsFiles[];
+  resource_downloads: ResourceDownloads[];
   resources: Resources[];
   resources_page: ResourcesPage;
   shop_page: ShopPage;

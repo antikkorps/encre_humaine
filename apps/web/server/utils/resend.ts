@@ -79,6 +79,18 @@ export async function removeNewsletterContact(email: string): Promise<void> {
   await resend().contacts.remove({ audienceId: resendAudienceId, email });
 }
 
+/**
+ * Lien vers la PAGE de confirmation (GET inerte) : elle affiche un bouton qui
+ * POST l'action réelle. Un GET ne confirme jamais → scanners/prefetch d'emails
+ * ne peuvent pas auto-confirmer (audit sécu #3, double opt-in préservé).
+ */
+export function newsletterConfirmationUrl(email: string, token: string): string {
+  const link = new URL("/newsletter/confirmation", useRuntimeConfig().public.baseUrl);
+  link.searchParams.set("token", token);
+  link.searchParams.set("email", email);
+  return link.toString();
+}
+
 /** Envoie l'email de confirmation double opt-in avec lien tokenisé (docs/03 §3.1). */
 export async function sendNewsletterConfirmation(opts: {
   email: string;
@@ -86,12 +98,7 @@ export async function sendNewsletterConfirmation(opts: {
   token: string;
 }): Promise<void> {
   const config = useRuntimeConfig();
-  // Lien vers la PAGE de confirmation (GET inerte) : elle affiche un bouton qui
-  // POST l'action réelle. Un GET ne confirme jamais → scanners/prefetch d'emails
-  // ne peuvent pas auto-confirmer (audit sécu #3, double opt-in préservé).
-  const link = new URL("/newsletter/confirmation", config.public.baseUrl);
-  link.searchParams.set("token", opts.token);
-  link.searchParams.set("email", opts.email);
+  const link = newsletterConfirmationUrl(opts.email, opts.token);
 
   await sendEmail({
     from: config.newsletterFrom,
@@ -103,7 +110,7 @@ export async function sendNewsletterConfirmation(opts: {
       "Merci de votre intérêt pour la newsletter de L'Encre Humaine.",
       "Pour finaliser votre inscription, confirmez votre adresse :",
       "",
-      link.toString(),
+      link,
       "",
       "Ce lien expire dans 30 jours. Si vous n'êtes pas à l'origine de cette",
       "demande, ignorez simplement ce message.",
@@ -239,4 +246,19 @@ export async function sendDiagnosticOwnerCopy(opts: {
 }): Promise<void> {
   const config = useRuntimeConfig();
   await sendEmail({ from: config.newsletterFrom, to: config.contactNotifyTo, ...opts });
+}
+
+/**
+ * Envoie une ressource gratuite du Laboratoire (docs/05-shop.md §13.6). Mail
+ * demandé par la personne : pas de lien de désinscription marketing. Lève en
+ * cas d'échec.
+ */
+export async function sendFreeDownloadMail(opts: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<void> {
+  const config = useRuntimeConfig();
+  await sendEmail({ from: config.newsletterFrom, ...opts });
 }

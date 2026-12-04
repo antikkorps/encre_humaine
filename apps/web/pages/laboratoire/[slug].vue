@@ -1,19 +1,11 @@
 <script setup lang="ts">
-// Fiche produit — docs/06-boutique.md. Éditorial Directus (published, description
-// assainie serveur) + prix Stripe, via `/api/shop/products/:slug`. Achat direct :
-// crée une Checkout Session (hébergée Stripe) et redirige. 404 si produit
-// dépublié/inexistant ou sans prix actif ; indisponibilité Directus → statut réel.
+// Fiche d'un outil du Laboratoire — docs/06-boutique.md. Éditorial Directus
+// (published, description assainie serveur) + prix Stripe pour un payant, via
+// `/api/shop/products/:slug`. Une ressource GRATUITE affiche un formulaire à la
+// place de l'achat (docs/05 §13) et reste visible vente fermée. L'API répond 404
+// pour tout ce qui n'est pas disponible (dépublié, sans fichier, payant sans
+// vente ouverte ou sans prix actif) : la règle ne vit qu'à un endroit.
 const route = useRoute();
-
-// Boutique non activée (shop_page) → fiche inaccessible.
-const { data: shop } = await useShopPage();
-if (!shop.value?.enabled) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Le Laboratoire est indisponible",
-    fatal: true,
-  });
-}
 
 const { data: product, error } = await useFetch(() => `/api/shop/products/${route.params.slug}`);
 
@@ -29,9 +21,12 @@ if (!product.value) {
 }
 
 const siteName = "L'Encre Humaine";
-const priceLabel = computed(() =>
-  product.value ? formatPrice(product.value.unitAmount, product.value.currency) : "",
-);
+const isFree = computed(() => product.value?.access === "free");
+const priceLabel = computed(() => {
+  const p = product.value;
+  return p && p.unitAmount !== null && p.currency ? formatPrice(p.unitAmount, p.currency) : "";
+});
+const productFileLabel = computed(() => fileLabel(product.value?.file));
 
 // Galerie : visuel principal sélectionnable au clavier (boutons) ; pas de lightbox (phase 2).
 const activeImage = ref(0);
@@ -42,7 +37,7 @@ const buying = ref(false);
 const buyError = ref(false);
 
 async function buy() {
-  if (!product.value) return;
+  if (!product.value?.priceId) return;
   buying.value = true;
   buyError.value = false;
   try {
@@ -82,8 +77,9 @@ if (product.value) {
           ...(p.tagline ? { description: p.tagline } : {}),
           offers: {
             "@type": "Offer",
-            price: (p.unitAmount / 100).toFixed(2),
-            priceCurrency: p.currency.toUpperCase(),
+            // Gratuit : prix 0 en euros (forme attendue par schema.org).
+            price: ((p.unitAmount ?? 0) / 100).toFixed(2),
+            priceCurrency: (p.currency ?? "eur").toUpperCase(),
             availability: "https://schema.org/InStock",
           },
         }),
@@ -157,41 +153,67 @@ if (product.value) {
 
       <!-- Infos + achat -->
       <div>
+        <p
+          v-if="product.family"
+          class="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-accent"
+        >
+          {{ product.family.title }}
+        </p>
         <h1 class="font-display text-4xl font-bold text-ink">{{ product.name }}</h1>
         <p v-if="product.tagline" class="mt-3 text-lg leading-relaxed text-ink/70">
           <AccentText :text="product.tagline" />
         </p>
 
-        <p class="mt-5 font-display text-3xl font-bold text-teal-700">{{ priceLabel }}</p>
-        <!-- Franchise en base de TVA (docs/06 §4, ADR #4) — près du prix. -->
-        <p class="mt-1 text-xs text-ink/45">TVA non applicable, art. 293 B du CGI.</p>
-
-        <!-- Achat direct -->
-        <div class="mt-6 flex flex-wrap items-end gap-4">
-          <div>
-            <label for="qty" class="block text-sm text-ink/60">Quantité</label>
-            <input
-              id="qty"
-              v-model.number="quantity"
-              type="number"
-              min="1"
-              max="20"
-              class="mt-1 w-20 rounded-xl border border-ink/15 bg-paper/40 px-3 py-2 text-ink transition-colors focus:border-teal-500 focus:bg-white"
-            />
-          </div>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-7 py-3 font-semibold text-white shadow-soft transition-colors hover:bg-teal-800 disabled:opacity-60"
-            :disabled="buying"
-            @click="buy"
-          >
-            {{ buying ? "Redirection…" : "Acheter" }}
-            <span v-if="!buying" aria-hidden="true">→</span>
-          </button>
-        </div>
-        <p v-if="buyError" class="mt-3 text-sm text-orange-700" role="alert">
-          Le paiement n'a pas pu démarrer. Merci de réessayer dans un instant.
+        <p class="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span class="font-display text-3xl font-bold text-teal-700">
+            {{ isFree ? "Gratuit" : priceLabel }}
+          </span>
+          <span v-if="productFileLabel" class="text-sm text-ink/55">{{ productFileLabel }}</span>
         </p>
+
+        <!-- Ressource gratuite : le formulaire remplace l'achat (docs/05 §13.2). -->
+        <div
+          v-if="isFree"
+          class="mt-6 rounded-3xl border border-ink/5 bg-white p-6 shadow-soft sm:p-7"
+        >
+          <h2 class="font-display text-lg font-semibold text-ink">Recevoir cette ressource</h2>
+          <p class="mt-1 text-sm text-ink/65">
+            Téléchargement immédiat, et une copie dans votre boîte mail.
+          </p>
+          <FreeDownloadForm :slug="product.slug" class="mt-5" />
+        </div>
+
+        <template v-else>
+          <!-- Franchise en base de TVA (docs/06 §4, ADR #4) — près du prix. -->
+          <p class="mt-1 text-xs text-ink/45">TVA non applicable, art. 293 B du CGI.</p>
+
+          <!-- Achat direct -->
+          <div class="mt-6 flex flex-wrap items-end gap-4">
+            <div>
+              <label for="qty" class="block text-sm text-ink/60">Quantité</label>
+              <input
+                id="qty"
+                v-model.number="quantity"
+                type="number"
+                min="1"
+                max="20"
+                class="mt-1 w-20 rounded-xl border border-ink/15 bg-paper/40 px-3 py-2 text-ink transition-colors focus:border-teal-500 focus:bg-white"
+              />
+            </div>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-7 py-3 font-semibold text-white shadow-soft transition-colors hover:bg-teal-800 disabled:opacity-60"
+              :disabled="buying"
+              @click="buy"
+            >
+              {{ buying ? "Redirection…" : "Acheter" }}
+              <span v-if="!buying" aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p v-if="buyError" class="mt-3 text-sm text-orange-700" role="alert">
+            Le paiement n'a pas pu démarrer. Merci de réessayer dans un instant.
+          </p>
+        </template>
 
         <!-- Description (rich text assaini) -->
         <RichText v-if="product.descriptionHtml" :html="product.descriptionHtml" class="mt-8" />

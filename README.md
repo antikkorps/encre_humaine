@@ -5,7 +5,7 @@ Site de **L'Encre Humaine** (Eléonore Morée) : conseil RH & accompagnement, et
 double opt-in, contenu éditorial géré par un CMS.
 
 > **Approche *spec-driven*** : les specifications dans [`docs/`](docs/) sont la source de vérité.
-> Tout le code en découle. Lire [`docs/CLAUDE.md`](docs/CLAUDE.md) puis, dans l'ordre,
+> Tout le code en découle. Lire [`CLAUDE.md`](CLAUDE.md) puis, dans l'ordre,
 > `00-global` → `01-data-model` → `02-content-model` → `03-api-contracts` → les pages →
 > `shop` / `security` / `deploy`.
 
@@ -25,7 +25,7 @@ double opt-in, contenu éditorial géré par un CMS.
 | Infra | **Docker** · **Caddy** (TLS DNS-01 Cloudflare) · **Cloudflare** · **R2** · CI **Forgejo** |
 
 Détails et décisions d'architecture (ADR) : [`docs/00-global.md`](docs/00-global.md) et
-[`docs/CLAUDE.md`](docs/CLAUDE.md).
+[`CLAUDE.md`](CLAUDE.md).
 
 ## Structure du monorepo
 
@@ -129,7 +129,7 @@ pnpm test:e2e    # bout en bout
 - Idempotence du webhook Stripe (contrainte unique + `ON CONFLICT`), couverte par un test.
 - FR uniquement, pas d'i18n.
 
-Détail complet : [`docs/CLAUDE.md`](docs/CLAUDE.md) (§ « Garde-fous »).
+Détail complet : [`CLAUDE.md`](CLAUDE.md) (§ « Project-specific rules »).
 
 ## Déploiement
 

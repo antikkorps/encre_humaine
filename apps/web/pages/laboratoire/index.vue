@@ -4,8 +4,9 @@
 // Page VITRINE de ce qui se prépare : familles d'outils, chantier en cours,
 // parti pris du jeu, invitation à la newsletter. Tout le contenu vient de
 // `shop_page` (Directus) et chaque section se masque si elle est vide. Le
-// catalogue produits et le paiement ne s'affichent QUE si Eléonore a ouvert la
-// vente (`shop_enabled`) — le reste de la page vit indépendamment.
+// catalogue montre ce qui est DISPONIBLE : les ressources gratuites dès qu'elles
+// sont publiées, les produits payants seulement si Eléonore a ouvert la vente
+// (`shop_enabled`) — la règle vit côté serveur (`/api/shop/products`).
 
 // Illustration signée Éléonore (l'établi du Labo) : asset local → import Vite,
 // comme le poulpe stagiaire de la 404. Elle sert de REPLI au champ Directus
@@ -18,20 +19,51 @@ const { data, error } = await useFetch("/api/shop/products");
 
 const siteName = "L'Encre Humaine";
 const title = computed(() => shop.value?.title ?? "Le Laboratoire");
-const enabled = computed(() => shop.value?.enabled === true);
 
-// Le catalogue ne renvoie que des produits achetables (published + prix actif) ;
-// on dérive la carte présentationnelle (prix formaté depuis Stripe, 1er visuel).
+// Filtre par famille, porté par l'URL (`?famille=slug`) : rendu serveur, donc
+// utilisable sans JavaScript et partageable. Une valeur inconnue = tout afficher.
+const route = useRoute();
+const available = computed(() => data.value?.products ?? []);
+const countByFamily = computed(() => {
+  const counts = new Map<string, number>();
+  for (const p of available.value) {
+    if (p.family) counts.set(p.family.slug, (counts.get(p.family.slug) ?? 0) + 1);
+  }
+  return counts;
+});
+const filters = computed(() =>
+  (shop.value?.catalog?.items ?? []).flatMap((item) =>
+    item.slug && countByFamily.value.has(item.slug) ? [{ slug: item.slug, title: item.title }] : [],
+  ),
+);
+const activeFamily = computed(() => {
+  const wanted = typeof route.query.famille === "string" ? route.query.famille : "";
+  return filters.value.some((f) => f.slug === wanted) ? wanted : "";
+});
+const familyLink = (slug: string) => ({
+  path: "/laboratoire",
+  query: { famille: slug },
+  hash: "#outils",
+});
+
+// Le catalogue ne renvoie que des outils disponibles ; on dérive la carte
+// présentationnelle (prix formaté depuis Stripe ou « Gratuit », 1er visuel).
 const products = computed<ProductSummary[]>(() =>
-  (data.value?.products ?? []).map((p) => ({
-    name: p.name,
-    slug: p.slug,
-    tagline: p.tagline ?? undefined,
-    image: p.images[0],
-    imageAlt: p.name,
-    priceLabel: formatPrice(p.unitAmount, p.currency),
-    available: true,
-  })),
+  available.value
+    .filter((p) => !activeFamily.value || p.family?.slug === activeFamily.value)
+    .map((p) => ({
+      name: p.name,
+      slug: p.slug,
+      tagline: p.tagline ?? undefined,
+      image: p.images[0],
+      imageAlt: p.name,
+      free: p.access === "free",
+      priceLabel:
+        p.unitAmount !== null && p.currency ? formatPrice(p.unitAmount, p.currency) : undefined,
+      familyTitle: p.family?.title || undefined,
+      fileLabel: fileLabel(p.file),
+      available: true,
+    })),
 );
 
 // Visuels servis ENTIERS (illustrations, photos de carnet…) : largeur plafonnée,
@@ -125,9 +157,19 @@ useSeoMeta({
             >
               <AccentText :text="item.body" />
             </p>
-            <!-- Statut poussé en bas → aligné d'une carte à l'autre. -->
+            <!-- Pied de carte poussé en bas → aligné d'une carte à l'autre. Dès
+                 qu'un outil de la famille est disponible, le lien vers le
+                 catalogue filtré remplace le statut « en cours ». -->
+            <NuxtLink
+              v-if="item.slug && countByFamily.get(item.slug)"
+              :to="familyLink(item.slug)"
+              class="mt-auto flex items-center gap-1.5 pt-6 text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+            >
+              Découvrir les outils ({{ countByFamily.get(item.slug) }})
+              <Icon name="material-symbols:arrow-forward" class="h-4 w-4" aria-hidden="true" />
+            </NuxtLink>
             <p
-              v-if="item.status"
+              v-else-if="item.status"
               class="mt-auto flex items-center gap-2 pt-6 text-sm font-medium text-brand-accent"
             >
               <Icon name="material-symbols:hourglass-top" class="h-4 w-4" aria-hidden="true" />
@@ -138,12 +180,17 @@ useSeoMeta({
       </div>
     </section>
 
-    <!-- 2bis. Catalogue — vente ouverte ET quelque chose à montrer.
+    <!-- 2bis. Catalogue — dès qu'il y a quelque chose de disponible à montrer.
          Un catalogue ouvert mais vide n'affichait qu'un « revenez bientôt » sous
          un titre « Disponible maintenant » : section sans contenu, retirée à la
          demande d'Éléonore (2026-08-06). Elle revient d'elle-même dès qu'un
          produit est achetable — aucun réglage à penser. -->
-    <section v-if="enabled && (products.length || error)" v-reveal class="relative isolate overflow-hidden">
+    <section
+      v-if="available.length || (shop?.enabled && error)"
+      id="outils"
+      v-reveal
+      class="relative isolate scroll-mt-24 overflow-hidden"
+    >
       <TentacleAccent
         side="left"
         name="tentacule-4-plein"
@@ -157,9 +204,30 @@ useSeoMeta({
           Le catalogue est momentanément indisponible. Merci de réessayer dans un instant.
         </p>
 
-        <div v-else class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <ProductCard v-for="product in products" :key="product.slug" :product="product" />
-        </div>
+        <template v-else>
+          <!-- Filtres par famille : de vrais liens (clavier, sans JavaScript). -->
+          <nav v-if="filters.length > 1" class="mt-8" aria-label="Filtrer les outils par famille">
+            <ul class="flex flex-wrap gap-2">
+              <li v-for="filter in [{ slug: '', title: 'Tous' }, ...filters]" :key="filter.slug">
+                <NuxtLink
+                  :to="filter.slug ? familyLink(filter.slug) : { path: '/laboratoire', hash: '#outils' }"
+                  :aria-current="activeFamily === filter.slug ? 'true' : undefined"
+                  class="inline-block rounded-full border px-4 py-1.5 text-sm font-medium transition-colors"
+                  :class="
+                    activeFamily === filter.slug
+                      ? 'border-teal-700 bg-teal-700 text-white'
+                      : 'border-ink/15 text-ink/70 hover:border-teal-500 hover:text-teal-700'
+                  "
+                >
+                  {{ filter.title }}
+                </NuxtLink>
+              </li>
+            </ul>
+          </nav>
+          <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ProductCard v-for="product in products" :key="product.slug" :product="product" />
+          </div>
+        </template>
       </div>
     </section>
 
