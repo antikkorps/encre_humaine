@@ -335,13 +335,32 @@ const fileRelation =
 
 /** Image unique (M2O → directus_files), interface aperçu image. */
 export const imageFile = (field: string, o?: Opt): Spec => ({
-  ...base(field, "uuid", { interface: "file-image", special: ["file"] }, { is_nullable: true }, o),
+  ...base(
+    field,
+    "uuid",
+    // `display` : vignette dans les listes, au lieu de l'identifiant du fichier.
+    { interface: "file-image", special: ["file"], display: "image" },
+    { is_nullable: true },
+    o,
+  ),
   relation: fileRelation(field),
 });
 
 /** Fichier quelconque (M2O → directus_files), ex. PDF de ressource. */
 export const file = (field: string, o?: Opt): Spec => ({
-  ...base(field, "uuid", { interface: "file", special: ["file"] }, { is_nullable: true }, o),
+  ...base(
+    field,
+    "uuid",
+    // `display` : nom du fichier dans les listes, au lieu de son identifiant.
+    {
+      interface: "file",
+      special: ["file"],
+      display: "related-values",
+      display_options: { template: "{{filename_download}}" },
+    },
+    { is_nullable: true },
+    o,
+  ),
   relation: fileRelation(field),
 });
 

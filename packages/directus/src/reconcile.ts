@@ -6,6 +6,7 @@
 // contenu (uniquement des `meta` de champs → visibilité/édition dans l'admin).
 import { get, patch } from "./api.ts";
 import { reconcileCollectionLabels } from "./reconcile-collections.ts";
+import { reconcileFileDisplays } from "./reconcile-file-displays.ts";
 import { allCollections } from "./schema.ts";
 
 // 1) Listes de choix (`select-dropdown` et cases à cocher multiples) : choix + rendu
@@ -20,8 +21,11 @@ import { allCollections } from "./schema.ts";
 //    enrichir la liste d'icônes ne passe donc QUE par ici. schema.ts fait foi —
 //    `fields.subField` produit la même forme à la création et à la réconciliation.
 
-// 4) Nom, note et icône des COLLECTIONS qui déclarent un `label` (menu de l'admin) :
-//    voir reconcile-collections.ts.
+// 4) Nom, note, icône et gabarit d'affichage des COLLECTIONS qui déclarent un
+//    `label` ou un `displayTemplate` : voir reconcile-collections.ts.
+
+// 5) Affichage des champs FICHIER dans les listes (nom du fichier ou vignette,
+//    au lieu de l'identifiant) : voir reconcile-file-displays.ts.
 
 // 3) `note` et `hidden` des champs : ce sont les seules explications que l'éditrice
 //    lit dans l'admin, et un champ retiré d'une page doit disparaître de son
@@ -189,6 +193,7 @@ async function main(): Promise<void> {
   await reconcileRepeaters();
   await reconcileNotes();
   await reconcileCollectionLabels();
+  await reconcileFileDisplays();
   console.log("✓ Réconciliation terminée.");
 }
 

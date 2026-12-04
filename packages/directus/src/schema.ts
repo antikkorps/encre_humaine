@@ -17,6 +17,12 @@ export type CollectionDef = {
    * Appliqué à la création par `bootstrap`, rattrapé ensuite par `reconcile`.
    */
   label?: { name: string; singular: string; plural: string };
+  /**
+   * Comment un élément s'affiche quand on le choisit depuis une autre collection
+   * (liste déroulante d'une relation). Sans gabarit, Directus montre l'identifiant
+   * technique. Appliqué à la création par `bootstrap`, rattrapé par `reconcile`.
+   */
+  displayTemplate?: string;
   /** Champs hors clé primaire (la pk uuid `id` est injectée par le bootstrap). */
   fields: f.Spec[];
 };
@@ -1039,6 +1045,7 @@ const collections: CollectionDef[] = [
   },
   {
     collection: "lab_families",
+    displayTemplate: "{{title}}",
     icon: "category",
     label: { name: "Familles du Laboratoire", singular: "famille", plural: "familles" },
     note: "Familles d'outils du Laboratoire : les cartes « Ce que vous trouverez » de /laboratoire. Un outil (produit) se range dans une famille.",
@@ -1056,6 +1063,7 @@ const collections: CollectionDef[] = [
   },
   {
     collection: "testimonials",
+    displayTemplate: "{{author_name}} — {{author_title}}",
     icon: "format_quote",
     note: "Réutilisables. Toute section témoignage se masque proprement si vide. Public (1er menu) = les pages /organisations ou /particuliers ; offres (cases à cocher) = les pages d'offre.",
     fields: [
@@ -1095,6 +1103,7 @@ const collections: CollectionDef[] = [
   },
   {
     collection: "articles",
+    displayTemplate: "{{title}}",
     icon: "article",
     note: "Blog — schéma phase 1, contenu phases 2-3",
     fields: [
@@ -1112,12 +1121,14 @@ const collections: CollectionDef[] = [
   },
   {
     collection: "article_categories",
+    displayTemplate: "{{name}}",
     icon: "label",
     note: "Catégories du blog (3 grands filtres)",
     fields: [f.input("name"), f.slug(), f.select("group", ARTICLE_GROUP, { half: true }), f.sort()],
   },
   {
     collection: "resources",
+    displayTemplate: "{{title}}",
     icon: "redeem",
     label: {
       name: "Cadeau de bienvenue (newsletter)",
