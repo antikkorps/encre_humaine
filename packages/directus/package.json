@@ -30,7 +30,7 @@
     "lab:setup": "tsx src/lab-setup.ts"
   },
   "devDependencies": {
-    "@types/node": "25.9.9",
+    "@types/node": "26.6.6",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "yaml": "2.9.1"
