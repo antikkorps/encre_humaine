@@ -15,7 +15,12 @@ const FILE = {
   filesize: "831488",
   filename_download: "GEPP.pdf",
 };
-const PRICES = new Map([["prod_1", { priceId: "p_ok", unitAmount: 2900, currency: "eur" }]]);
+const PRICES = new Map([
+  [
+    "prod_1",
+    [{ priceId: "p_ok", licence: "individuelle" as const, unitAmount: 2900, currency: "eur" }],
+  ],
+]);
 
 function product(over: Partial<CatalogProductInput>): CatalogProductInput {
   return {
@@ -60,7 +65,12 @@ describe("mergeCatalog — ressources gratuites", () => {
   });
 
   it("masque un payant tant que la vente est fermée, l'expose ensuite avec son prix", () => {
-    const paid = product({ slug: "jeu", access: "paid", stripe_product_id: "prod_1" });
+    const paid = product({
+      slug: "jeu",
+      access: "paid",
+      stripe_product_id: "prod_1",
+      edition: "2026",
+    });
     expect(mergeCatalog([paid], PRICES, ASSET_BASE, { shopEnabled: false })).toEqual([]);
     const [open] = mergeCatalog([paid], PRICES, ASSET_BASE, { shopEnabled: true });
     expect(open).toMatchObject({ access: "paid", priceId: "p_ok", unitAmount: 2900 });

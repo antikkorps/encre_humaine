@@ -13,8 +13,9 @@ import type Stripe from "stripe";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type OrderEmailer, recordCheckoutSession } from "../server/utils/orders";
 
-const MIGRATION = fileURLToPath(
-  new URL("../../../packages/db/migrations/0000_messy_yellowjacket.sql", import.meta.url),
+// 0000 crée `orders` ; 0010 lui ajoute la preuve des commandes de fichiers.
+const MIGRATIONS = ["0000_messy_yellowjacket.sql", "0010_labo_vente_fichiers.sql"].map((file) =>
+  fileURLToPath(new URL(`../../../packages/db/migrations/${file}`, import.meta.url)),
 );
 
 let pg: PGlite;
@@ -24,12 +25,13 @@ beforeAll(async () => {
   pg = new PGlite();
   // `--> statement-breakpoint` commence par `--` → ligne de commentaire SQL :
   // le fichier entier est exécutable tel quel par PGlite.
-  await pg.exec(readFileSync(MIGRATION, "utf8"));
+  for (const migration of MIGRATIONS) await pg.exec(readFileSync(migration, "utf8"));
   db = drizzle(pg) as unknown as Database;
 });
 
 beforeEach(async () => {
-  await pg.exec('TRUNCATE TABLE "app"."orders";');
+  // CASCADE : `download_grants` référence `orders` (migration 0010).
+  await pg.exec('TRUNCATE TABLE "app"."orders" CASCADE;');
 });
 
 /** Compteur d'envois pour vérifier « 1 commande → 1 jeu d'emails ». */
