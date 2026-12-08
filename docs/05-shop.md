@@ -405,8 +405,10 @@ dépassera une dizaine de produits.
    `shop_page`, puis `show_cgv` et `shop_enabled` activés. Avant cela, corrections
    demandées à Éléonore le 2026-12-08 : « panier » à retirer et **liste des cases** à
    mettre à jour (art. 3 : quatre cases, dont la case licence et la case recontact
-   facultative), « **un seul téléchargement** » à ajouter (art. 6), médiation ouverte à
-   tout consommateur et non à la seule licence individuelle (art. 13).
+   facultative), « **un seul téléchargement** » à ajouter (art. 6). Médiation (art. 13)
+   réservée à la licence individuelle : **gardée telle quelle** (choix d'Éléonore du
+   2026-12-08, les professionnels relevant de sa RC Pro) ; cohérent avec le site, où
+   équipe et entreprise exigent un SIREN.
 8. **À vérifier** avec Indy ou un comptable : mentions de facture B2B exigées par la
    réforme de la facturation électronique (SIREN du client notamment) et date
    d'application pour une micro-entreprise.
