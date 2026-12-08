@@ -751,6 +751,21 @@ const singletons: CollectionDef[] = [
       f.textarea("free_mail_body", {
         note: "Texte du mail, placé au-dessus du bouton de téléchargement. Repères : {prénom} et {document} (sans prénom, « Bonjour {prénom}, » devient « Bonjour, »). **gras** et [texte](/lien) acceptés, par exemple pour proposer un rendez-vous. La signature « Eléonore - L'Encre Humaine » s'ajoute toute seule en bas du mail : inutile de l'écrire ici. Vide = texte par défaut",
       }),
+      // Vente de fichiers (docs/05-shop.md §3 et §7)
+      f.divider("paid_divider", "Vente : CGV et mail de confirmation"),
+      f.file("cgv_pdf", {
+        note: "Le PDF des CGV en vigueur, à ranger dans le dossier « Produits ». Joint à chaque mail de confirmation d'achat. Sans ce PDF ou sans sa version, rien n'est en vente.",
+      }),
+      f.input("cgv_version", {
+        half: true,
+        note: "Numéro de version du PDF ci-dessus (ex. « 1.1 »). Enregistré avec chaque commande : à changer en même temps que le PDF.",
+      }),
+      f.input("paid_mail_subject", {
+        note: "Objet du mail de confirmation d'achat. Repères : {prénom}, {document}, {licence}. Vide = « Votre commande : {document} »",
+      }),
+      f.textarea("paid_mail_body", {
+        note: "Texte d'accueil du mail d'achat, au-dessus du récapitulatif. Repères : {prénom}, {document}, {licence}. **gras** et [texte](/lien) acceptés. Le récapitulatif, le bouton, la licence, les cases cochées, les CGV jointes et la signature s'ajoutent tout seuls. Vide = texte par défaut",
+      }),
       ...f.seoBlock(),
     ],
   },
@@ -1033,6 +1048,13 @@ const collections: CollectionDef[] = [
       f.slug(),
       f.input("tagline"),
       f.richtext("description"),
+      f.input("edition", {
+        half: true,
+        note: "Produit payant : l'édition vendue (ex. « Décembre 2026 »), obligatoire pour être en vente. Recopiée dans chaque commande : la licence porte sur l'édition achetée.",
+      }),
+      f.textarea("table_of_contents", {
+        note: "Sommaire détaillé, affiché sur la fiche (une ligne par entrée). Le nombre de pages et le logiciel nécessaire vont dans « Ce que contient l'outil ».",
+      }),
       f.files("images", { note: "Galerie (alt obligatoire sur chaque fichier)" }),
       f.repeater("game_details", [{ field: "label" }, { field: "value" }], {
         note: "Ex. Joueurs, Durée, Public",
