@@ -156,6 +156,14 @@ export function isSaleOpen(page: SaleSettings | null | undefined): boolean {
   return page?.shop_enabled === true && Boolean(page.cgv_pdf) && Boolean(page.cgv_version?.trim());
 }
 
+/** Version des CGV en vigueur, recopiée dans chaque commande (docs/05 §3). */
+export async function readCgvVersion(): Promise<string | null> {
+  const page = (await directusServer().request(
+    readSingleton("shop_page", { fields: ["cgv_version"] }),
+  )) as SaleSettings | null;
+  return page?.cgv_version?.trim() || null;
+}
+
 /** La vente est-elle ouverte ? (`shop_page`, cf. `isSaleOpen`) */
 export async function readShopEnabled(): Promise<boolean> {
   const page = await directusServer().request(
