@@ -19,6 +19,8 @@ export const diagnostics = app.table(
     email: text("email").notNull(),
     consentReport: boolean("consent_report").notNull(),
     consentNewsletter: boolean("consent_newsletter").notNull().default(false),
+    // Case facultative ajoutée le 2026-12-08 ; false pour les diagnostics antérieurs.
+    consentContact: boolean("consent_contact").notNull().default(false),
     consentTextVersion: text("consent_text_version").notNull(),
     // { [questionId]: index de réponse ou clé de menu }, sans la réponse sensible.
     answers: jsonb("answers").$type<Record<string, number | string>>().notNull(),

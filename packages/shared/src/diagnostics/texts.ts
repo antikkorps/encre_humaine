@@ -34,7 +34,14 @@ export interface DiagnosticTexts {
   questions: Record<string, QuestionTexts>;
   offers: Record<string, OfferTexts>;
   messages: Record<string, string>;
-  unlock: { title: string; body: string; consent: string; newsletter: string; button: string };
+  unlock: {
+    title: string;
+    body: string;
+    consent: string;
+    newsletter: string;
+    contact: string;
+    button: string;
+  };
   emailSubject: string;
   /** Invitations au diagnostic ailleurs sur le site (bas des offres, hubs). */
   promo: { title: string; body: string; label: string; hubLabel: string };
@@ -122,6 +129,7 @@ export function mergeTexts(base: DiagnosticTexts, raw: RawDiagnosticTexts): Diag
       body: text(raw.unlock_body, base.unlock.body),
       consent: text(raw.consent_label, base.unlock.consent),
       newsletter: text(raw.newsletter_label, base.unlock.newsletter),
+      contact: text(raw.contact_label, base.unlock.contact),
       button: text(raw.unlock_button, base.unlock.button),
     },
     emailSubject: text(raw.email_subject, base.emailSubject),

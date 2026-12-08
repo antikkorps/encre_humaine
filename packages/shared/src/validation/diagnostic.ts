@@ -26,6 +26,8 @@ export const DiagnosticUnlockSchema = v.object({
   email: v.pipe(v.string(), v.trim(), v.email(), v.maxLength(254)),
   consentReport: v.literal(true),
   consentNewsletter: v.optional(v.boolean(), false),
+  // Recontact (demande d'Éléonore du 2026-12-08) : facultatif, enregistré seulement.
+  consentContact: v.optional(v.boolean(), false),
   source: SourceSchema,
   turnstileToken: v.pipe(v.string(), v.nonEmpty()),
 });

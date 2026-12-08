@@ -70,6 +70,7 @@ function diagnosticFields(): ReturnType<typeof f.input>[] {
       note: "Case obligatoire. Modifier ce texte change la version du consentement enregistrée.",
     }),
     f.textarea("newsletter_label", { note: "Case facultative" }),
+    f.textarea("contact_label", { note: "Case facultative : accepter d'être recontacté·e" }),
     f.input("unlock_button"),
     f.input("email_subject", { note: "Objet de l'email du rapport ({niveau} possible)" }),
     f.divider("promo_divider", "Invitations au diagnostic sur le site"),

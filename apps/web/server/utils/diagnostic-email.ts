@@ -134,6 +134,7 @@ export interface DiagnosticOwnerEmailInput {
   reportUrl: string;
   source: string | null;
   consentNewsletter: boolean;
+  consentContact: boolean;
 }
 
 /**
@@ -149,6 +150,7 @@ export function renderDiagnosticOwnerEmail(input: DiagnosticOwnerEmailInput) {
       `E-mail : ${input.email} (répondre à ce message lui écrit directement)`,
       ...(input.source ? [`Source : ${input.source}`] : []),
       `Newsletter : ${input.consentNewsletter ? "oui" : "non"}`,
+      `Accepte d'être recontacté·e : ${input.consentContact ? "oui" : "non"}`,
       `Rapport en ligne : ${input.reportUrl}`,
       "",
       input.summary,

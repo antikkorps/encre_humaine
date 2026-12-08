@@ -64,6 +64,13 @@
       "when": 1796371612341,
       "tag": "0008_directus_read_resource_downloads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796742847071,
+      "tag": "0009_diagnostics_consent_contact",
+      "breakpoints": true
     }
   ]
 }
