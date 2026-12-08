@@ -7,10 +7,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
-import { type Database, orders } from "@encre/db";
+import { type Database, downloadGrants, orders } from "@encre/db";
 import { drizzle } from "drizzle-orm/pglite";
 import type Stripe from "stripe";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { hashToken } from "../server/utils/newsletter";
 import { type OrderEmailer, recordCheckoutSession } from "../server/utils/orders";
 
 // 0000 crée `orders` ; 0010 lui ajoute la preuve des commandes de fichiers.
@@ -126,5 +127,97 @@ describe("webhook Stripe — idempotence (docs/03 §5.1)", () => {
     const res = await recordCheckoutSession(db, paidSession("cs_test_email_fail"), failing);
     expect(res.created).toBe(true);
     expect(await db.select().from(orders)).toHaveLength(1);
+  });
+});
+
+/** Achat d'un fichier : métadonnées posées par `buildLabSessionParams`. */
+function fileSession(id = "cs_test_file"): Stripe.Checkout.Session {
+  return {
+    ...paidSession(id),
+    total_details: { amount_shipping: 0 },
+    collected_information: null,
+    customer_details: {
+      email: "camille@exemple.fr",
+      name: "Camille Martin",
+      business_name: "Association Exemple",
+    },
+    discounts: [{ promotion_code: { id: "promo_1", code: "RENTREE10" } }],
+    metadata: {
+      product_slug: "kit-reunion",
+      licence: "equipe",
+      edition: "Décembre 2026",
+      licensee_siren: "732829320",
+      cgv_version: "1.1",
+      cgv_accepted_at: "2026-12-08T13:32:00.000Z",
+      licence_ack_at: "2026-12-08T13:32:00.000Z",
+      withdrawal_waiver_at: "2026-12-08T13:32:00.000Z",
+      contact_ok: "true",
+    },
+  } as unknown as Stripe.Checkout.Session;
+}
+
+/** Retient le lien remis au mail client (le seul endroit où le jeton existe en clair). */
+function capturingEmailer() {
+  const tokens: string[] = [];
+  const emailer: OrderEmailer = {
+    async sendCustomerConfirmation(_order, download) {
+      if (download) tokens.push(download.token);
+    },
+    async sendOwnerNotification() {},
+  };
+  return { emailer, tokens };
+}
+
+describe("webhook Stripe — achat d'un fichier (docs/05 §6)", () => {
+  it("garde la preuve de la commande : licence, SIREN, CGV, heures des cases, recontact", async () => {
+    await recordCheckoutSession(db, fileSession(), capturingEmailer().emailer);
+    const [row] = await db.select().from(orders);
+    expect(row).toMatchObject({
+      licence: "equipe",
+      licenseeOrg: "Association Exemple",
+      licenseeSiren: "732829320",
+      licenseeName: null,
+      edition: "Décembre 2026",
+      cgvVersion: "1.1",
+      contactOk: true,
+      promotionCode: "RENTREE10",
+      shipping: null,
+    });
+    expect(row?.cgvAcceptedAt?.toISOString()).toBe("2026-12-08T13:32:00.000Z");
+    expect(row?.licenceAckAt?.toISOString()).toBe("2026-12-08T13:32:00.000Z");
+    expect(row?.withdrawalWaiverAt?.toISOString()).toBe("2026-12-08T13:32:00.000Z");
+  });
+
+  it("crée UN droit de téléchargement (1 fois, 7 jours) ; seul le hash du jeton est stocké", async () => {
+    const { emailer, tokens } = capturingEmailer();
+    const before = Date.now();
+    await recordCheckoutSession(db, fileSession(), emailer);
+    const grants = await db.select().from(downloadGrants);
+    expect(grants).toHaveLength(1);
+    const [grant] = grants;
+    expect(tokens).toHaveLength(1);
+    expect(grant?.tokenHash).toBe(hashToken(tokens[0] ?? ""));
+    expect(grant?.tokenHash).not.toBe(tokens[0]);
+    expect(grant).toMatchObject({
+      maxDownloads: 1,
+      downloadCount: 0,
+      stripeProductId: "prod_test_1",
+    });
+    const days = ((grant?.expiresAt.getTime() ?? 0) - before) / 86_400_000;
+    expect(days).toBeGreaterThan(6.99);
+    expect(days).toBeLessThan(7.01);
+  });
+
+  it("rejeu Stripe : ni nouveau droit, ni nouveau mail", async () => {
+    const { emailer, tokens } = capturingEmailer();
+    await recordCheckoutSession(db, fileSession(), emailer);
+    await recordCheckoutSession(db, fileSession(), emailer);
+    expect(await db.select().from(downloadGrants)).toHaveLength(1);
+    expect(tokens).toHaveLength(1);
+  });
+
+  it("une ancienne commande sans licence ne crée aucun droit", async () => {
+    await recordCheckoutSession(db, paidSession("cs_old"), capturingEmailer().emailer);
+    expect(await db.select().from(downloadGrants)).toHaveLength(0);
   });
 });

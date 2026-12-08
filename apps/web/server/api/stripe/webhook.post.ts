@@ -38,8 +38,10 @@ export default defineEventHandler(async (event) => {
       // Seul `line_items` doit être étendu : `customer_details` et
       // `collected_information.shipping_details` sont inclus par défaut et ne
       // sont PAS expandables (l'API récente rejette `expand: shipping_details`).
+      // Le code promo, lui, n'arrive qu'en id sans expansion : Éléonore a
+      // besoin du code saisi (docs/05 §7). À confirmer en mode test.
       const full = await stripe().checkout.sessions.retrieve(session.id, {
-        expand: ["line_items"],
+        expand: ["line_items", "discounts.promotion_code"],
       });
       await recordCheckoutSession(db, full, resendOrderEmailer());
       return { received: true };
