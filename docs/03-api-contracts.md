@@ -167,8 +167,8 @@ Quotidien :
 
 Détaillé dans `05-shop`, contrat ici pour mémoire.
 
-- `GET /api/shop/products` : merge **Directus** (éditorial, par `stripe_product_id`) + **Stripe** (prix actifs). Résultat mis en cache (revalidation courte). Ne renvoie que les produits `published` côté Directus **et** actifs côté Stripe.
-- `POST /api/shop/checkout` : crée une Checkout Session (voir `05`).
+- `GET /api/shop/products` : merge **Directus** (éditorial, par `stripe_product_id`) + **Stripe** (prix actifs). Résultat mis en cache (revalidation courte). Ne renvoie que les produits `published` côté Directus **et** actifs côté Stripe. Un prix par licence (métadonnée `licence` du Price), détail `05` §4.
+- `POST /api/shop/checkout` : `{ priceId, cgvAccepted, withdrawalWaiver }`, les deux cases obligatoires ; crée une Checkout Session (voir `05` §5).
 
 ---
 

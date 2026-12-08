@@ -8,6 +8,10 @@
 > **Révision du 2026-12-04** (accord d'Éléonore) : le Laboratoire propose aussi des
 > **ressources gratuites** contre un formulaire. Elles sont livrées **avant** la vente
 > (lot 1), sans Stripe : voir §13.
+> **Révision du 2026-12-08** (CGV numériques v1.1 d'Éléonore, en vigueur le 08/12/2026) :
+> **trois licences** au choix, donc trois prix par produit ; **deux cases** à cocher avant
+> l'achat (CGV et accès immédiat) ; mail de confirmation conforme à l'article 3 des CGV,
+> **CGV jointes en PDF**. Questions encore ouvertes : §14.
 
 ---
 
@@ -16,8 +20,19 @@
 - **Un produit = un fichier** : soit un ZIP (PDF + Excel + PowerPoint), soit un PDF seul,
   d'environ 800 Ko.
 - **5 produits au lancement**, une quinzaine à terme.
-- **Même prix** pour les particuliers et les organisations. Une licence pour plusieurs
-  équipes ou structures se traite **sur devis**, hors du site (lien vers `/contact`).
+- **Trois licences** (CGV art. 7.2), chacune avec son prix, les mêmes pour les particuliers
+  et les organisations :
+
+  | Licence | Clé | Qui est couvert | Demandé à l'achat |
+  |---|---|---|---|
+  | Individuelle | `individuelle` | une personne, nommée à la commande (par défaut, l'acheteur) | nom de l'utilisateur s'il n'est pas l'acheteur (facultatif) |
+  | Équipe | `equipe` | jusqu'à 10 membres d'une même entité juridique | raison sociale **et** SIREN (obligatoires) |
+  | Entreprise | `entreprise` | tous les membres de l'entité, usage interne | raison sociale **et** SIREN (obligatoires) |
+
+  Un produit peut ne proposer qu'une partie des licences : seules celles qui ont un prix
+  actif dans Stripe s'affichent. Filiales et sociétés liées : voir §14.
+- **Passer à une licence supérieure** (CGV art. 7.5, payer la différence) : **hors du
+  site**. Éléonore encaisse la différence depuis Stripe (lien de paiement ou facture).
 - **Un produit appartient à une seule famille**, c'est-à-dire une carte du Laboratoire (§3).
 - **Codes promo** : oui, créés par Éléonore dans le Dashboard Stripe.
 - Pas de marquage nominatif des PDF.
@@ -37,8 +52,11 @@
 - **Indy n'est pas connecté directement à Stripe** : il voit les virements Stripe groupés
   arriver sur la banque. **La facture est émise par Stripe**, une par vente. Éléonore ne
   crée **aucune** facture de vente dans Indy (sinon, doublon).
-- Lien produit : `products.stripe_product_id` (Directus) ↔ Product + **un seul** Price
-  actif (Stripe). Toujours **pas de table `products`** chez nous (invariant).
+- Lien produit : `products.stripe_product_id` (Directus) ↔ Product + **un Price actif par
+  licence** (Stripe). Chaque Price porte la métadonnée **`licence`** = `individuelle` |
+  `equipe` | `entreprise`. Un Price actif sans métadonnée valide, ou deux Prices actifs pour
+  la même licence, est **ignoré et journalisé** : on n'affiche jamais un prix dont on ne
+  sait pas ce qu'il couvre. Toujours **pas de table `products`** chez nous (invariant).
 
 ---
 
@@ -68,6 +86,25 @@ Il le faut : un répéteur est du JSON pur, un produit ne peut pas s'y relier.
 - Le **format et le poids** affichés (« ZIP · 812 Ko ») sont **lus sur le fichier**
   (`type`, `filesize`) et jamais saisis à la main.
 - Le sélecteur de quantité disparaît (un fichier s'achète une fois).
+- **Description avant achat** (CGV art. 2), champs ajoutés :
+  - `edition` (texte court, ex. « Décembre 2026 ») : l'édition vendue. Recopiée dans la
+    commande, car la licence porte sur l'édition achetée (CGV art. 7.1 et 9).
+  - `table_of_contents` (texte long) : le sommaire détaillé, affiché sur la fiche.
+  - Le nombre de pages et le logiciel nécessaire (« Excel ou équivalent ») vont dans
+    « Ce que contient l'outil » (`game_details`), sans nouveau champ.
+  - Pour un produit **payant**, `edition` est **obligatoire pour être vendu** : sans elle,
+    le produit n'est pas achetable (comme sans fichier).
+
+### `shop_page` (champs ajoutés)
+- `cgv_pdf` : le PDF des CGV en vigueur, rangé dans le dossier « Produits » (jamais
+  public). Joint au mail de confirmation (support durable, CGV art. 3).
+- `cgv_version` (texte, ex. « 1.1 ») : recopiée dans chaque commande.
+- **Sans `cgv_pdf` ou sans `cgv_version`, aucun produit payant n'est achetable**, même
+  avec `shop_enabled` coché : on ne vend pas sans pouvoir prouver quelles CGV ont été
+  acceptées.
+- `paid_mail_subject`, `paid_mail_body` : objet et texte du mail de confirmation, avec les
+  repères `{prénom}`, `{document}` et `{licence}`. Vides → texte par défaut du code (§7).
+  Les mentions obligatoires ne sont **pas** dans ces champs : le code les ajoute toujours.
 
 ### Accès au fichier
 - Le rôle **Public** de Directus ne lit que `directus_files` de type `image/*` (correctif du
@@ -88,11 +125,14 @@ Il le faut : un répéteur est du JSON pur, un produit ne peut pas s'y relier.
 2. Récupérer les prices actifs Stripe correspondants
 3. Merger ; n'exposer que les produits publiés ET dotés d'un download_file ET :
      - access=free  → toujours exposés, même si shop_enabled est faux, sans appel à Stripe
-     - access=paid  → seulement si shop_enabled est vrai ET le prix est actif dans Stripe
+     - access=paid  → seulement si shop_enabled est vrai, cgv_pdf et cgv_version renseignés,
+                      edition renseignée, ET au moins un prix de licence valide actif dans Stripe
 4. Cache court (60 s) ; ISR côté pages
 ```
 Sortie : `{ id, slug, name, tagline, images, family: { slug, title }, file: { format, size },
-access, priceId?, unitAmount?, currency? }` (les trois derniers absents pour un gratuit).
+access, edition?, prices? }` où `prices` = `[{ priceId, licence, unitAmount, currency }]`,
+triés individuelle → équipe → entreprise (absent pour un gratuit). La carte du catalogue
+affiche « à partir de » le plus petit prix.
 **Jamais de prix en dur.** Tant que Stripe n'est pas configuré, la liste des gratuits doit
 répondre quand même (aucune clé Stripe requise pour le lot 1).
 
@@ -100,8 +140,11 @@ répondre quand même (aucune clé Stripe requise pour le lot 1).
 
 ## 5. Achat — `POST /api/shop/checkout`
 
-Corps : `{ priceId, withdrawalWaiver: true }` (valibot, `packages/shared`). Le serveur
-revalide `priceId` contre le catalogue et **refuse si la renonciation n'est pas cochée**.
+Corps : `{ priceId, cgvAccepted: true, withdrawalWaiver: true }` (valibot,
+`packages/shared`). Le serveur revalide `priceId` contre le catalogue (le prix doit être
+une licence valide d'un produit achetable, §4), en déduit la **licence**, et **refuse si
+l'une des deux cases n'est pas cochée**. L'heure d'acceptation est celle du serveur, au
+moment de cet appel (on ne se fie pas à l'horloge du navigateur).
 
 ```ts
 stripe.checkout.sessions.create({
@@ -109,30 +152,51 @@ stripe.checkout.sessions.create({
   line_items: [{ price: PRICE_ID, quantity: 1 }],
   locale: "fr",
   customer_creation: "if_required",
-  allow_promotion_codes: true,                 // codes promo Éléonore
+  allow_promotion_codes: true,                 // codes promo Éléonore (non cumulables, CGV art. 4)
   billing_address_collection: "required",      // facture : nom + adresse
-  tax_id_collection: { enabled: true },        // « J'achète pour une organisation » : raison sociale + n° TVA
+  tax_id_collection: { enabled: true },        // n° TVA intracommunautaire, facultatif
+  name_collection: {                           // raison sociale (CGV art. 5 et 7.2)
+    business: { enabled: LICENCE !== "individuelle", optional: false },
+  },
+  custom_fields: CUSTOM_FIELDS[LICENCE],       // voir ci-dessous
   automatic_tax: { enabled: VAT_ENABLED },     // false en phase 1
   invoice_creation: {
     enabled: true,
     invoice_data: {
       footer: "TVA non applicable, art. 293 B du CGI",   // tant que !VAT_ENABLED
-      metadata: { product_slug },
+      custom_fields: [{ name: "Licence", value: LICENCE_LABEL }],  // ex. « Équipe (10 utilisateurs max.) »
+      metadata: { product_slug, licence },
     },
   },
   custom_text: { submit: { message: "TVA non applicable, art. 293 B du CGI" } },
-  metadata: { product_slug, withdrawal_waiver_at: ISO_DATE },
+  metadata: {
+    product_slug, licence, edition,
+    cgv_version, cgv_accepted_at: ISO_DATE, withdrawal_waiver_at: ISO_DATE,
+  },
   success_url: `${BASE}/laboratoire/confirmation?session_id={CHECKOUT_SESSION_ID}`,
   cancel_url: `${BASE}/laboratoire/${slug}`,
 })
 ```
 
+`CUSTOM_FIELDS` (champs saisis sur la page Stripe, relus par le webhook) :
+- `individuelle` : `licensee` (texte, **facultatif**) « Utilisateur de la licence, si ce
+  n'est pas vous (prénom et nom) ». Vide → l'utilisateur est l'acheteur (CGV art. 7.2).
+- `equipe`, `entreprise` : `siren` (numérique, **9 chiffres**, obligatoire) « SIREN de la
+  structure ». La raison sociale vient de `name_collection.business`.
+
 - **Plus d'adresse de livraison ni de frais de port** : `STRIPE_SHIPPING_RATE_FR` devient
   optionnel (gardé pour la phase physique).
 - **Mention 293 B sur la facture** (`invoice_data.footer`), pas seulement sur l'écran de
-  paiement.
-- `tax_id_collection` : à valider en mode test avec un achat invité (comportement de
-  Stripe sans client créé à l'avance). Repli : `customer_creation: "always"`.
+  paiement. La **licence** figure sur la facture (`invoice_data.custom_fields`). Le SIREN
+  saisi n'y figure pas (la facture est créée par Stripe avant que nous le lisions) : il
+  est dans la commande et dans le mail d'Éléonore. À revoir avec la réforme de la
+  facturation électronique (§11, point 8).
+- **Contrôle du SIREN** : Stripe ne vérifie que la longueur. Le webhook applique la clé de
+  Luhn ; un SIREN invalide **n'annule pas** la vente (le paiement est fait), il est signalé
+  dans le mail d'Éléonore (« SIREN à vérifier »).
+- **À valider en mode test** pendant l'implémentation : `tax_id_collection` et
+  `name_collection` avec un achat invité (repli : `customer_creation: "always"`) ; nom
+  affiché de la raison sociale sur la facture.
 
 ---
 
@@ -150,8 +214,24 @@ stripe.checkout.sessions.create({
 | `expires_at` | timestamptz | création + **7 jours** |
 | `created_at`, `updated_at` | timestamptz | |
 
-`orders` reçoit `withdrawal_waiver_at` (timestamptz, nullable) : preuve de la renonciation,
-copiée depuis les métadonnées de la session.
+### Colonnes ajoutées à `orders` (même migration)
+Preuve de la commande, conservée **10 ans** avec la commande (CGV art. 3 et 12), copiée
+depuis les métadonnées et les champs de la session :
+
+| Colonne | Type | Rôle |
+|---|---|---|
+| `licence` | enum `licence` (`individuelle` \| `equipe` \| `entreprise`), nullable | licence achetée ; `NULL` pour une commande d'avant la vente de fichiers |
+| `licensee_name` | text, nullable | utilisateur nommé (licence individuelle ; `NULL` = l'acheteur) |
+| `licensee_org` | text, nullable | raison sociale (équipe, entreprise) |
+| `licensee_siren` | text, nullable | SIREN saisi (équipe, entreprise) |
+| `edition` | text, nullable | édition achetée |
+| `cgv_version` | text, nullable | version des CGV acceptées |
+| `cgv_accepted_at` | timestamptz, nullable | case « J'ai lu et j'accepte les CGV… » |
+| `withdrawal_waiver_at` | timestamptz, nullable | case « Je demande l'accès immédiat… » |
+| `promotion_code` | text, nullable | code promo utilisé, pour le mail d'Éléonore |
+
+Nullable pour les anciennes lignes ; pour une commande de fichier, le webhook les
+renseigne toujours (test Vitest).
 
 ### Création (webhook `checkout.session.completed`)
 - Dans **la même transaction** que l'insertion de la commande, et **seulement si la
@@ -191,12 +271,50 @@ copiée depuis les métadonnées de la session.
 
 ## 7. Emails (Resend)
 
-- **Client** : récap, bouton de téléchargement, « 3 téléchargements, 7 jours », rappel de
-  la renonciation au droit de rétractation (confirmation sur support durable). La facture
-  part **de Stripe** (réglage du Dashboard : emails de reçu et de facture activés).
-- **Éléonore** : nouvelle vente (produit, montant, code promo éventuel, acheteur,
-  organisation et n° TVA s'il y en a). Plus d'adresse à expédier.
-- Toujours une seule fois par commande (idempotence, `03` §1).
+Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
+
+### Client : confirmation sur support durable (CGV art. 3)
+- **Objet** : `paid_mail_subject`, défaut « Votre commande : {document} ».
+- **Texte d'accueil** : `paid_mail_body`, défaut « Bonjour {prénom}, Merci pour votre
+  achat. Voici **{document}**, à télécharger avec le bouton ci-dessous. » Même rendu que le
+  mail gratuit (`**gras**`, `[texte](/lien)`, tout échappé). `{prénom}` = premier mot du
+  nom de facturation.
+- **Blocs ajoutés par le code, toujours, dans cet ordre** (non modifiables dans l'admin) :
+  1. Date et heure de la commande (fuseau Europe/Paris).
+  2. Récapitulatif : produit, édition, licence, prix, code promo s'il y en a, total payé ;
+     « TVA non applicable, art. 293 B du CGI » tant que `!VAT_ENABLED`.
+  3. Bouton **« Télécharger mon fichier »** (vers la page de téléchargement) et la règle
+     du lien (« 3 fois, jusqu'au {date} », §14).
+  4. Ce que couvre la licence, en une phrase : individuelle → nom de l'utilisateur ;
+     équipe → « jusqu'à 10 personnes de {raison sociale} (SIREN …) » ; entreprise →
+     « les membres de {raison sociale} ». Renvoi à l'article 7 des CGV.
+  5. « Votre facture vous parvient dans un mail séparé, envoyé par Stripe. »
+  6. **Les deux phrases cochées, mot pour mot**, avec leur heure.
+  7. « Les conditions générales de vente (version {cgv_version}) applicables à votre
+     commande sont jointes à ce mail. »
+  8. « Un souci pour télécharger ? Répondez simplement à ce mail. »
+  9. Signature commune (`EMAIL_SIGNATURE`).
+- **Pièce jointe** : le PDF `shop_page.cgv_pdf`, lu par le compte serveur, nommé
+  `CGV-L-Encre-Humaine-v{version}.pdf`. Lu **au moment de l'envoi** : la version jointe est
+  celle de `cgv_version` recopiée dans la commande, à condition que l'admin n'ait pas
+  changé de PDF entre-temps (fenêtre de quelques secondes, acceptée).
+- `reply_to` = adresse de contact d'Éléonore. Envoyé en HTML + texte.
+- Les deux phrases et les définitions des licences sont **dans le code**
+  (`packages/shared`), pas dans l'admin : ce sont des textes contractuels qui ne changent
+  qu'avec une nouvelle version des CGV, donc avec nous.
+
+### Éléonore : nouvelle vente
+- Objet : « Nouvelle vente : {montant}, {document} ».
+- Produit, édition, licence, montant et code promo, acheteur (nom, e-mail), raison
+  sociale et SIREN (avec « à vérifier » si la clé de Luhn échoue), utilisateur nommé,
+  version des CGV et heure des cases. `reply_to` = l'acheteur.
+
+### Les deux
+- Toujours une seule fois par commande (idempotence, `03` §1). Le mail actuel prévu pour
+  les colis (« Nous revenons vers vous pour l'expédition ») est **remplacé**.
+- Un échec d'envoi n'annule rien : la commande et le droit restent, l'erreur est
+  journalisée, le client a son bouton sur la page de confirmation ; renvoi par
+  `prod-download-reissue` (§6).
 
 ---
 
@@ -212,14 +330,21 @@ migration** (ADR #4).
 
 - **Droit de rétractation (contenu numérique)** : le client **y renonce expressément**
   pour accéder tout de suite au fichier (art. L221-28 13° du Code de la consommation).
-  - Case **à cocher sur la fiche produit**, distincte et non pré-cochée : « Je demande
-    l'accès immédiat au fichier et je renonce à mon droit de rétractation. » Le bouton
-    d'achat reste inactif tant qu'elle n'est pas cochée, et le serveur revérifie.
-  - Horodatage conservé (`orders.withdrawal_waiver_at`), rappel dans le mail client.
-- **CGV produits, volet numérique** (texte fourni par Éléonore, `10-legal`) : licence
-  d'usage (un particulier ou une seule structure), interdiction de revente ou de
-  diffusion, renonciation, modalités de téléchargement (3 fois, 7 jours), support,
-  licence étendue sur devis.
+  - **Deux cases sur la fiche produit**, distinctes et non pré-cochées, texte exact des
+    CGV (art. 3) :
+    - « J'ai lu et j'accepte les CGV et la licence d'utilisation (article 7) » (« CGV » et
+      « article 7 » mènent à `/cgv`, nouvel onglet) ;
+    - « Je demande l'accès immédiat au Support et je reconnais que je perds mon droit de
+      rétractation dès le début du téléchargement ».
+  - Le bouton d'achat reste inactif tant que les deux ne sont pas cochées, et le serveur
+    revérifie.
+  - Horodatages et version des CGV conservés dans `orders` (§6), phrases rappelées dans le
+    mail client (§7).
+  - Les clients professionnels n'ont pas de droit de rétractation (CGV art. 10.3) : les
+    mêmes cases s'appliquent à tous, sans distinction.
+- **CGV produits, volet numérique** : version 1.1 du 08/12/2026 fournie par Éléonore
+  (`10-legal`). Trois licences (art. 7), renonciation (art. 10), lien actif 7 jours
+  (art. 6), médiation de la consommation : Médiation Consommation Développement (art. 13).
 - Remboursements : depuis le Dashboard Stripe, à l'appréciation d'Éléonore.
 - Pas de compte client, pas de données de paiement chez nous.
 
@@ -241,13 +366,19 @@ dépassera une dizaine de produits.
 ## 11. Avant l'ouverture (checklist hors code)
 
 1. **Éléonore** : compte Stripe **activé en mode réel** (identité, SIRET, RIB).
+   Médiateur de la consommation : **fait** (2026-12-08).
 2. Modèle de facture Stripe : nom, adresse, SIRET d'Éléonore, préfixe de numérotation.
 3. Emails Stripe de reçu et de facture activés.
 4. Endpoint webhook **live** déclaré et secret en place dans `infra/env/.env` de la prod.
-5. Les 5 produits créés (un prix chacun) ; **Franck crée le premier avec Éléonore**,
+5. Les 5 produits créés, **un prix par licence proposée**, chacun avec la métadonnée
+   `licence` ; **Franck crée le premier avec Éléonore**,
    elle fait les suivants. Leur `stripe_product_id` est collé dans l'admin.
 6. Fichiers déposés dans le dossier « Produits », familles rattachées.
-7. CGV volet numérique en ligne, puis `show_cgv` et `shop_enabled` activés.
+7. CGV volet numérique en ligne (`legal_documents`), son PDF et sa version dans
+   `shop_page`, puis `show_cgv` et `shop_enabled` activés. Avant cela, corrections
+   demandées à Éléonore le 2026-12-08 : « panier » à retirer (art. 3), règle des
+   téléchargements à aligner (art. 6, §14), médiation ouverte à tout consommateur et non
+   à la seule licence individuelle (art. 13).
 8. **À vérifier** avec Indy ou un comptable : mentions de facture B2B exigées par la
    réforme de la facturation électronique (SIREN du client notamment) et date
    d'application pour une micro-entreprise.
@@ -259,12 +390,16 @@ dépassera une dizaine de produits.
 ## 12. Critères d'acceptation
 
 1. Aucun prix en dur ; tout vient de Stripe.
-2. Produit dépublié, inactif dans Stripe ou **sans fichier** → absent du catalogue et non
-   achetable.
+2. Produit dépublié, inactif dans Stripe, **sans fichier**, **sans édition**, ou boutique
+   sans PDF ni version des CGV → absent du catalogue et non achetable.
 3. Checkout en français, **sans adresse de livraison ni port**, codes promo acceptés,
    adresse de facturation demandée, achat « pour une organisation » possible.
 4. Mention 293 B à l'écran de paiement **et** sur la facture Stripe ; `vat_applied=false`.
-5. Achat impossible sans la case de renonciation (vérifié côté serveur).
+5. Achat impossible sans **les deux cases** (vérifié côté serveur).
+5 bis. Seuls les prix portant une métadonnée `licence` valide sont proposés ; la licence
+   est déduite du prix côté serveur, jamais reçue du navigateur.
+5 ter. Licence équipe ou entreprise : raison sociale et SIREN obligatoires sur la page de
+   paiement ; licence individuelle : nom de l'utilisateur facultatif.
 6. Commande **et** droit de téléchargement créés par le webhook, une seule fois (test de
    rejeu Vitest).
 7. Le jeton en clair n'est jamais stocké ; afficher la page de téléchargement ne décompte
@@ -274,6 +409,11 @@ dépassera une dizaine de produits.
 9. Un ZIP ou un PDF du dossier « Produits » n'est **pas** accessible par `/assets/{id}`
    sans authentification (test).
 10. Emails client et Éléonore envoyés une seule fois par commande.
+11. Le mail client contient la date et l'heure, le produit, l'édition, le prix, la
+    licence, les deux phrases cochées mot pour mot, et le PDF des CGV en pièce jointe
+    (test sur le rendu du mail).
+12. `orders` conserve licence, édition, version des CGV et heures des deux cases pour
+    toute commande de fichier (test du webhook).
 
 ---
 
@@ -420,3 +560,18 @@ La logique d'inscription (étape 4) est **factorisée** avec la route newsletter
 ---
 
 *Suivant : `06-security.md`.*
+
+---
+
+## 14. Questions ouvertes (posées à Éléonore le 2026-12-08)
+
+Aucune ne bloque le code : la valeur par défaut est indiquée, le changement est mineur.
+
+1. **Trois téléchargements, ou illimité pendant 7 jours ?** Décidé le 2026-11-04 :
+   3 fois, 7 jours. Ses CGV (art. 6) ne parlent que des 7 jours. *Par défaut : 3 fois,
+   et l'article 6 à compléter.* Si elle choisit l'illimité : `max_downloads` à `NULL`.
+2. **Texte du mail modifiable dans l'admin ?** *Par défaut : oui* (`paid_mail_*`, §3).
+3. **Filiales et sociétés liées** (CGV art. 7.2, licence entreprise : « couvertes si
+   expressément indiqué à la commande »). *Par défaut : pas de champ, sur devis*, sinon
+   un champ facultatif de plus sur la page de paiement suffirait.
+4. **Relecture du texte** des deux mails (aperçu publié).

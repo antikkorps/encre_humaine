@@ -174,6 +174,7 @@ Les deux se rattrapent par `reconcile` sur une instance existante.
 ### `products` (contenu éditorial des outils du Laboratoire)
 > **Révision 2026-11-04** : vente de **fichiers** ; ajout de `family` (M2O `lab_families`, obligatoire) et `download_file` (dossier « Produits », jamais public). La nouvelle collection `lab_families` remplace le répéteur `shop_page.catalog_items`. Détail : `05-shop` §3.
 > **Révision 2026-12-04** : ajout de `access` (`paid` | `free`). Un produit `free` est une ressource gratuite contre formulaire, sans Stripe, visible même si la vente est fermée (`05-shop` §13). `shop_page` reçoit `free_mail_subject` et `free_mail_body` (mail du téléchargement, repères `{prénom}` et `{document}`). La collection `resources` ci-dessous n'est pas utilisée pour cela.
+> **Révision 2026-12-08** (CGV v1.1) : `products` reçoit `edition` (obligatoire pour vendre) et `table_of_contents` ; `shop_page` reçoit `cgv_pdf` (dossier « Produits », jamais public), `cgv_version`, `paid_mail_subject` et `paid_mail_body` (repères `{prénom}`, `{document}`, `{licence}`). Les licences et leurs prix sont dans Stripe (métadonnée `licence` sur chaque Price), pas dans Directus. Détail : `05-shop` §3.
 
 - `stripe_product_id` ← **lien vers Stripe** (source des prix/stock/paiement)
 - `name`, `slug`

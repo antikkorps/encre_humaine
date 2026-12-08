@@ -139,6 +139,7 @@ export const orders = app.table("orders", {
 - `vat_applied` / `amount_vat` présents **dès la phase 1** même si toujours `false` : c'est ce qui rend le basculement franchise → assujetti (ADR #4) sans migration.
 - Colonnes de fulfillment incluses tout de suite (nullable / défaut) : coût nul maintenant, évite une migration en phase 2.
 - **Révision 2026-11-04 (vente de fichiers)** : nouvelle table `download_grants` (jeton hashé sha-256, 3 téléchargements, 7 jours) et colonne `orders.withdrawal_waiver_at`. Pour un fichier, `fulfillment_status` passe à `delivered` au premier téléchargement. Détail : `05-shop` §6.
+- **Révision 2026-12-08 (licences, CGV v1.1)** : `orders` reçoit `licence` (nouvel enum `licence` : `individuelle` | `equipe` | `entreprise`), `licensee_name`, `licensee_org`, `licensee_siren`, `edition`, `cgv_version`, `cgv_accepted_at`, `promotion_code` (tous nullable pour les anciennes lignes), dans la même migration que `download_grants` et `withdrawal_waiver_at`. Preuve de la commande conservée 10 ans avec elle. Détail : `05-shop` §6.
 - **Révision 2026-12-04 (ressources gratuites, lot 1)** : nouvelle table `resource_downloads` (une ligne par demande de téléchargement gratuit : e-mail, prénom, profil, ressource, cases Tentacules et recontact, jeton hashé, 30 jours) et enum `download_profile`. Pas d'adresse IP. Conservation 12 mois puis anonymisation (à valider). Détail : `05-shop` §13.3 et §13.8.
 - `items` et `shipping` en **JSONB snapshot** : une commande doit refléter ce qui a été vendu, pas l'état actuel du catalogue.
 
