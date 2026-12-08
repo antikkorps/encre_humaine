@@ -40,8 +40,16 @@ Un produit est dit **disponible** s'il est gratuit, ou payant avec la vente ouve
      « Licence »), une option par licence proposée : nom, prix, qui est couvert en une
      ligne (« 1 personne, nommée à la commande » · « jusqu'à 10 personnes d'une même
      structure » · « toute la structure, usage interne »). La première proposée est
-     sélectionnée. Sous le groupe : « Raison sociale et SIREN vous seront demandés à
-     l'étape suivante » pour équipe et entreprise.
+     sélectionnée.
+   - **Sous le choix de licence**, un champ selon la licence (`05` §5), avec son `label`
+     visible et l'erreur reliée par `aria-describedby` :
+     - individuelle : « Utilisateur de la licence, si ce n'est pas vous (prénom et nom) »,
+       facultatif ;
+     - équipe, entreprise : « SIREN de votre structure (9 chiffres) », obligatoire,
+       `inputmode="numeric"`, contrôlé à la saisie et par le serveur ; puis la ligne « La
+       raison sociale vous sera demandée à l'étape suivante. »
+     Changer de licence garde la saisie de l'autre champ en mémoire, mais seul le champ
+     affiché est envoyé.
    - **Quatre cases non cochées par défaut** (`05` §9) : CGV, licence (texte selon la
      licence choisie), accès immédiat, puis recontact (facultative). Bouton **« Acheter et
      télécharger »** inactif tant que les trois obligatoires ne sont pas cochées

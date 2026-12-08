@@ -13,7 +13,8 @@
 > l'achat (CGV et accès immédiat) ; mail de confirmation conforme à l'article 3 des CGV,
 > **CGV jointes en PDF**. Réponses d'Éléonore le même jour : **un seul téléchargement**
 > (7 jours), texte du mail modifiable dans l'admin, filiales sur devis, une case
-> « licence » et une case « recontact » en plus. Reste ouvert : §14.
+> « licence » et une case « recontact » en plus, SIREN et utilisateur saisis sur la fiche
+> pour figurer sur la facture (§5, §14).
 
 ---
 
@@ -27,9 +28,9 @@
 
   | Licence | Clé | Qui est couvert | Demandé à l'achat |
   |---|---|---|---|
-  | Individuelle | `individuelle` | une personne, nommée à la commande (par défaut, l'acheteur) | nom de l'utilisateur s'il n'est pas l'acheteur (facultatif) |
-  | Équipe | `equipe` | jusqu'à 10 membres d'une même entité juridique | raison sociale **et** SIREN (obligatoires) |
-  | Entreprise | `entreprise` | tous les membres de l'entité, usage interne | raison sociale **et** SIREN (obligatoires) |
+  | Individuelle | `individuelle` | une personne, nommée à la commande (par défaut, l'acheteur) | sur la fiche : nom de l'utilisateur s'il n'est pas l'acheteur (facultatif) |
+  | Équipe | `equipe` | jusqu'à 10 membres d'une même entité juridique | sur la fiche : SIREN (obligatoire) ; chez Stripe : raison sociale (obligatoire) |
+  | Entreprise | `entreprise` | tous les membres de l'entité, usage interne | sur la fiche : SIREN (obligatoire) ; chez Stripe : raison sociale (obligatoire) |
 
   Un produit peut ne proposer qu'une partie des licences : seules celles qui ont un prix
   actif dans Stripe s'affichent. **Filiales et sociétés liées : sur devis** (lien vers
@@ -143,11 +144,24 @@ répondre quand même (aucune clé Stripe requise pour le lot 1).
 
 ## 5. Achat — `POST /api/shop/checkout`
 
-Corps : `{ priceId, cgvAccepted: true, licenceAck: true, withdrawalWaiver: true,
-contactOk: boolean }` (valibot, `packages/shared`). Le serveur revalide `priceId` contre
-le catalogue (le prix doit être une licence valide d'un produit achetable, §4), en déduit
-la **licence**, et **refuse si l'une des trois cases obligatoires n'est pas cochée**. L'heure d'acceptation est celle du serveur, au
-moment de cet appel (on ne se fie pas à l'horloge du navigateur).
+Corps : `{ priceId, licenseeName?, siren?, cgvAccepted: true, licenceAck: true,
+withdrawalWaiver: true, contactOk: boolean }` (valibot, `packages/shared`). Le serveur
+revalide `priceId` contre le catalogue (le prix doit être une licence valide d'un produit
+achetable, §4), en déduit la **licence**, puis refuse (`400`, message dans le formulaire) :
+- si l'une des trois cases obligatoires n'est pas cochée ;
+- licence équipe ou entreprise : si `siren` manque ou n'est pas un SIREN valide
+  (9 chiffres, espaces tolérés et retirés, **clé de Luhn**) ;
+- licence individuelle : `licenseeName` facultatif (prénom et nom, 120 caractères max.,
+  vide = l'acheteur) ; `siren` ignoré.
+
+L'heure d'acceptation est celle du serveur, au moment de cet appel (on ne se fie pas à
+l'horloge du navigateur).
+
+**SIREN et utilisateur sont saisis sur notre fiche produit, pas sur la page Stripe**
+(décision du 2026-12-08) : connus **avant** la création de la session, ils s'écrivent sur
+la **facture Stripe** à côté de la licence. Saisis sur la page Stripe, ils n'y figureraient
+pas (Stripe crée la facture avant que nous puissions les relire). Bonus : un SIREN faux
+est refusé avant le paiement.
 
 ```ts
 stripe.checkout.sessions.create({
@@ -158,22 +172,21 @@ stripe.checkout.sessions.create({
   allow_promotion_codes: true,                 // codes promo Éléonore (non cumulables, CGV art. 4)
   billing_address_collection: "required",      // facture : nom + adresse
   tax_id_collection: { enabled: true },        // n° TVA intracommunautaire, facultatif
-  name_collection: {                           // raison sociale (CGV art. 5 et 7.2)
+  name_collection: {                           // raison sociale (CGV art. 5 et 7.2), client de la facture
     business: { enabled: LICENCE !== "individuelle", optional: false },
   },
-  custom_fields: CUSTOM_FIELDS[LICENCE],       // voir ci-dessous
   automatic_tax: { enabled: VAT_ENABLED },     // false en phase 1
   invoice_creation: {
     enabled: true,
     invoice_data: {
       footer: "TVA non applicable, art. 293 B du CGI",   // tant que !VAT_ENABLED
-      custom_fields: [{ name: "Licence", value: LICENCE_LABEL }],  // ex. « Équipe (10 utilisateurs max.) »
+      custom_fields: INVOICE_FIELDS,           // voir ci-dessous (4 au plus, Stripe)
       metadata: { product_slug, licence },
     },
   },
   custom_text: { submit: { message: "TVA non applicable, art. 293 B du CGI" } },
   metadata: {
-    product_slug, licence, edition,
+    product_slug, licence, edition, licensee_name, licensee_siren,
     cgv_version, cgv_accepted_at: ISO_DATE, licence_ack_at: ISO_DATE,
     withdrawal_waiver_at: ISO_DATE, contact_ok: "true" | "false",
   },
@@ -182,25 +195,28 @@ stripe.checkout.sessions.create({
 })
 ```
 
-`CUSTOM_FIELDS` (champs saisis sur la page Stripe, relus par le webhook) :
-- `individuelle` : `licensee` (texte, **facultatif**) « Utilisateur de la licence, si ce
-  n'est pas vous (prénom et nom) ». Vide → l'utilisateur est l'acheteur (CGV art. 7.2).
-- `equipe`, `entreprise` : `siren` (numérique, **9 chiffres**, obligatoire) « SIREN de la
-  structure ». La raison sociale vient de `name_collection.business`.
+`INVOICE_FIELDS` (lignes ajoutées à la facture ; nom ≤ 40, valeur ≤ 140 caractères) :
+- toujours : `Licence` = « Individuelle (1 utilisateur) » | « Équipe (10 utilisateurs
+  max.) » | « Entreprise (usage interne) », et `Édition` = `edition` du produit ;
+- individuelle : `Utilisateur` = `licenseeName` s'il est renseigné (sinon rien : c'est
+  l'acheteur, déjà sur la facture) ;
+- équipe, entreprise : `SIREN` = le SIREN saisi, formaté « 123 456 789 ».
+
+La raison sociale reste demandée par Stripe (`name_collection.business`) : c'est le client
+facturé, elle apparaît en tête de facture ; la demander deux fois serait inutile.
 
 - **Plus d'adresse de livraison ni de frais de port** : `STRIPE_SHIPPING_RATE_FR` devient
   optionnel (gardé pour la phase physique).
 - **Mention 293 B sur la facture** (`invoice_data.footer`), pas seulement sur l'écran de
-  paiement. La **licence** figure sur la facture (`invoice_data.custom_fields`). Le SIREN
-  saisi n'y figure pas (la facture est créée par Stripe avant que nous le lisions) : il
-  est dans la commande et dans le mail d'Éléonore. À revoir avec la réforme de la
-  facturation électronique (§11, point 8).
-- **Contrôle du SIREN** : Stripe ne vérifie que la longueur. Le webhook applique la clé de
-  Luhn ; un SIREN invalide **n'annule pas** la vente (le paiement est fait), il est signalé
-  dans le mail d'Éléonore (« SIREN à vérifier »).
+  paiement. Licence, édition, SIREN ou utilisateur figurent sur la facture
+  (`invoice_data.custom_fields`), raison sociale et n° de TVA en tête. Le SIREN du client
+  est aussi l'une des mentions attendues par la réforme de la facturation électronique
+  (§11, point 8).
+- Le webhook recopie `licensee_name` et `licensee_siren` depuis les métadonnées, et la
+  raison sociale depuis `customer_details.business_name`.
 - **À valider en mode test** pendant l'implémentation : `tax_id_collection` et
-  `name_collection` avec un achat invité (repli : `customer_creation: "always"`) ; nom
-  affiché de la raison sociale sur la facture.
+  `name_collection` avec un achat invité (repli : `customer_creation: "always"`) ; place
+  de la raison sociale et des lignes ajoutées sur le PDF de la facture.
 
 ---
 
@@ -227,7 +243,7 @@ depuis les métadonnées et les champs de la session :
 | `licence` | enum `licence` (`individuelle` \| `equipe` \| `entreprise`), nullable | licence achetée ; `NULL` pour une commande d'avant la vente de fichiers |
 | `licensee_name` | text, nullable | utilisateur nommé (licence individuelle ; `NULL` = l'acheteur) |
 | `licensee_org` | text, nullable | raison sociale (équipe, entreprise) |
-| `licensee_siren` | text, nullable | SIREN saisi (équipe, entreprise) |
+| `licensee_siren` | text, nullable | SIREN saisi sur la fiche et contrôlé (équipe, entreprise), 9 chiffres sans espace |
 | `edition` | text, nullable | édition achetée |
 | `cgv_version` | text, nullable | version des CGV acceptées |
 | `cgv_accepted_at` | timestamptz, nullable | case « J'ai lu et j'accepte les CGV… » |
@@ -321,7 +337,7 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
 ### Éléonore : nouvelle vente
 - Objet : « Nouvelle vente : {montant}, {document} ».
 - Produit, édition, licence, montant et code promo, acheteur (nom, e-mail), raison
-  sociale et SIREN (avec « à vérifier » si la clé de Luhn échoue), utilisateur nommé,
+  sociale et SIREN, utilisateur nommé,
   version des CGV et heure des cases, **« Accepte d'être recontacté·e : oui / non »**
   (les commandes ne sont pas dans l'admin : ce mail est sa seule trace côté site).
   `reply_to` = l'acheteur.
@@ -351,8 +367,8 @@ migration** (ADR #4).
     d'Éléonore du 2026-12-08), dans cet ordre :
     1. *Obligatoire* — « J'ai lu et j'accepte les CGV et la licence d'utilisation
        (article 7) » (« CGV » et « article 7 » mènent à `/cgv`, nouvel onglet) ;
-    2. *Obligatoire* — case **licence**, texte selon la licence choisie (**proposé, à
-       valider par Éléonore**, §14) :
+    2. *Obligatoire* — case **licence**, texte selon la licence choisie (validé par
+       Éléonore le 2026-12-08) :
        - individuelle : « J'ai bien compris que ma licence individuelle est réservée à une
          seule personne et ne peut être ni partagée, ni transmise. »
        - équipe : « J'ai bien compris que ma licence équipe couvre au plus 10 personnes de
@@ -402,8 +418,8 @@ dépassera une dizaine de produits.
    elle fait les suivants. Leur `stripe_product_id` est collé dans l'admin.
 6. Fichiers déposés dans le dossier « Produits », familles rattachées.
 7. CGV volet numérique en ligne (`legal_documents`), son PDF et sa version dans
-   `shop_page`, puis `show_cgv` et `shop_enabled` activés. Avant cela, corrections
-   demandées à Éléonore le 2026-12-08 : « panier » à retirer et **liste des cases** à
+   `shop_page`, puis `show_cgv` et `shop_enabled` activés. Corrections **faites par
+   Éléonore** le 2026-12-08 (déposer le PDF à jour et son numéro de version) : « panier » à retirer et **liste des cases** à
    mettre à jour (art. 3 : quatre cases, dont la case licence et la case recontact
    facultative), « **un seul téléchargement** » à ajouter (art. 6). Médiation (art. 13)
    réservée à la licence individuelle : **gardée telle quelle** (choix d'Éléonore du
@@ -429,8 +445,10 @@ dépassera une dizaine de produits.
    recontact est facultative et enregistrée.
 5 bis. Seuls les prix portant une métadonnée `licence` valide sont proposés ; la licence
    est déduite du prix côté serveur, jamais reçue du navigateur.
-5 ter. Licence équipe ou entreprise : raison sociale et SIREN obligatoires sur la page de
-   paiement ; licence individuelle : nom de l'utilisateur facultatif.
+5 ter. Licence équipe ou entreprise : SIREN obligatoire et valide (clé de Luhn) sur la
+   fiche, raison sociale obligatoire sur la page de paiement ; licence individuelle : nom
+   de l'utilisateur facultatif. Licence, édition et SIREN ou utilisateur figurent sur la
+   facture Stripe.
 6. Commande **et** droit de téléchargement créés par le webhook, une seule fois (test de
    rejeu Vitest).
 7. Le jeton en clair n'est jamais stocké ; afficher la page de téléchargement ne décompte
@@ -596,11 +614,10 @@ La logique d'inscription (étape 4) est **factorisée** avec la route newsletter
 
 ---
 
-## 14. Questions ouvertes
+## 14. Décisions du 2026-12-08
 
-Tranché le 2026-12-08 : un seul téléchargement (7 jours) ; texte du mail modifiable dans
-l'admin ; filiales sur devis ; texte de l'aperçu validé ; case licence et case recontact
-ajoutées.
-
-Reste à valider par Éléonore (ne bloque pas le code) :
-1. **Texte exact de la case licence**, pour chacune des trois licences (proposition au §9).
+Plus aucune question ouverte. Tranché : un seul téléchargement (7 jours) ; texte du mail
+modifiable dans l'admin ; filiales sur devis ; texte de l'aperçu validé ; case licence
+(texte validé) et case recontact ajoutées ; SIREN et utilisateur saisis sur la fiche
+produit pour figurer sur la facture ; médiation des CGV gardée telle quelle ; CGV
+corrigées par Éléonore.
