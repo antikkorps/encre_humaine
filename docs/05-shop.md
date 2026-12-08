@@ -9,9 +9,11 @@
 > **ressources gratuites** contre un formulaire. Elles sont livrées **avant** la vente
 > (lot 1), sans Stripe : voir §13.
 > **Révision du 2026-12-08** (CGV numériques v1.1 d'Éléonore, en vigueur le 08/12/2026) :
-> **trois licences** au choix, donc trois prix par produit ; **deux cases** à cocher avant
+> **trois licences** au choix, donc trois prix par produit ; **cases à cocher** avant
 > l'achat (CGV et accès immédiat) ; mail de confirmation conforme à l'article 3 des CGV,
-> **CGV jointes en PDF**. Questions encore ouvertes : §14.
+> **CGV jointes en PDF**. Réponses d'Éléonore le même jour : **un seul téléchargement**
+> (7 jours), texte du mail modifiable dans l'admin, filiales sur devis, une case
+> « licence » et une case « recontact » en plus. Reste ouvert : §14.
 
 ---
 
@@ -30,7 +32,8 @@
   | Entreprise | `entreprise` | tous les membres de l'entité, usage interne | raison sociale **et** SIREN (obligatoires) |
 
   Un produit peut ne proposer qu'une partie des licences : seules celles qui ont un prix
-  actif dans Stripe s'affichent. Filiales et sociétés liées : voir §14.
+  actif dans Stripe s'affichent. **Filiales et sociétés liées : sur devis** (lien vers
+  `/contact`), aucun champ à l'achat (décision du 2026-12-08).
 - **Passer à une licence supérieure** (CGV art. 7.5, payer la différence) : **hors du
   site**. Éléonore encaisse la différence depuis Stripe (lien de paiement ou facture).
 - **Un produit appartient à une seule famille**, c'est-à-dire une carte du Laboratoire (§3).
@@ -140,10 +143,10 @@ répondre quand même (aucune clé Stripe requise pour le lot 1).
 
 ## 5. Achat — `POST /api/shop/checkout`
 
-Corps : `{ priceId, cgvAccepted: true, withdrawalWaiver: true }` (valibot,
-`packages/shared`). Le serveur revalide `priceId` contre le catalogue (le prix doit être
-une licence valide d'un produit achetable, §4), en déduit la **licence**, et **refuse si
-l'une des deux cases n'est pas cochée**. L'heure d'acceptation est celle du serveur, au
+Corps : `{ priceId, cgvAccepted: true, licenceAck: true, withdrawalWaiver: true,
+contactOk: boolean }` (valibot, `packages/shared`). Le serveur revalide `priceId` contre
+le catalogue (le prix doit être une licence valide d'un produit achetable, §4), en déduit
+la **licence**, et **refuse si l'une des trois cases obligatoires n'est pas cochée**. L'heure d'acceptation est celle du serveur, au
 moment de cet appel (on ne se fie pas à l'horloge du navigateur).
 
 ```ts
@@ -171,7 +174,8 @@ stripe.checkout.sessions.create({
   custom_text: { submit: { message: "TVA non applicable, art. 293 B du CGI" } },
   metadata: {
     product_slug, licence, edition,
-    cgv_version, cgv_accepted_at: ISO_DATE, withdrawal_waiver_at: ISO_DATE,
+    cgv_version, cgv_accepted_at: ISO_DATE, licence_ack_at: ISO_DATE,
+    withdrawal_waiver_at: ISO_DATE, contact_ok: "true" | "false",
   },
   success_url: `${BASE}/laboratoire/confirmation?session_id={CHECKOUT_SESSION_ID}`,
   cancel_url: `${BASE}/laboratoire/${slug}`,
@@ -209,7 +213,7 @@ stripe.checkout.sessions.create({
 | `order_id` | uuid → `orders.id` | commande d'origine |
 | `stripe_product_id` | text | produit acheté (le fichier est résolu **au téléchargement** : une version corrigée par Éléonore profite aux acheteurs) |
 | `token_hash` | text unique | **sha-256 du jeton**, jamais le jeton en clair (même règle que la newsletter) |
-| `max_downloads` | int, défaut **3** | |
+| `max_downloads` | int, défaut **1** | **un seul téléchargement** (décision d'Éléonore, 2026-12-08) ; colonne gardée pour un renvoi ou un changement de règle |
 | `download_count` | int, défaut 0 | |
 | `expires_at` | timestamptz | création + **7 jours** |
 | `created_at`, `updated_at` | timestamptz | |
@@ -227,7 +231,9 @@ depuis les métadonnées et les champs de la session :
 | `edition` | text, nullable | édition achetée |
 | `cgv_version` | text, nullable | version des CGV acceptées |
 | `cgv_accepted_at` | timestamptz, nullable | case « J'ai lu et j'accepte les CGV… » |
+| `licence_ack_at` | timestamptz, nullable | case « J'ai bien compris que ma licence… » |
 | `withdrawal_waiver_at` | timestamptz, nullable | case « Je demande l'accès immédiat… » |
+| `contact_ok` | boolean, défaut `false` | case facultative « recontact » |
 | `promotion_code` | text, nullable | code promo utilisé, pour le mail d'Éléonore |
 
 Nullable pour les anciennes lignes ; pour une commande de fichier, le webhook les
@@ -241,29 +247,35 @@ renseigne toujours (test Vitest).
 
 ### Téléchargement
 - **`GET /laboratoire/telechargement/{token}`** : page `noindex`, `Referrer-Policy:
-  no-referrer`. Elle affiche le produit, les téléchargements restants, la date
-  d'expiration et un bouton. **Afficher cette page ne consomme rien** : les scanners de
+  no-referrer`. Elle affiche le produit, la date d'expiration, l'avertissement « Un seul
+  téléchargement : enregistrez le fichier sur votre ordinateur » et un bouton. Lien déjà
+  utilisé → « Ce fichier a déjà été téléchargé le {date} » et le lien de contact. **Afficher cette page ne consomme rien** : les scanners de
   liens des messageries ne grillent pas le lien.
 - **`POST /api/shop/download/{token}`** (le bouton, un formulaire) :
   1. Rate-limit.
   2. `UPDATE download_grants SET download_count = download_count + 1 WHERE token_hash = $1
      AND download_count < max_downloads AND expires_at > now()` + commande `paid` →
-     `RETURNING`. Atomique : deux clics simultanés ne dépassent pas 3.
+     `RETURNING`. Atomique : deux clics simultanés ne font qu'un téléchargement.
   3. Rien de mis à jour → `410` avec un message clair (« lien expiré ou épuisé ») et le
      lien de contact.
   4. Lecture du fichier dans Directus avec le compte serveur, **transmise en flux**
      (`Content-Disposition: attachment; filename="<slug>.<ext>"`). L'URL Directus n'est
      jamais montrée.
-  5. Si la lecture échoue après l'incrément → décrément (le client ne perd pas un essai).
+  5. Si la lecture échoue après l'incrément, **ou si la connexion se coupe avant la fin
+     de l'envoi** (flux fermé avant d'être terminé) → décrément : avec un seul essai, un
+     téléchargement interrompu ne doit pas griller le lien. À tester (fin de flux
+     prématurée simulée).
   6. Premier téléchargement réussi → `orders.fulfillment_status = delivered`,
      `fulfilled_at = now()` (signal pour Éléonore).
 - **Page de confirmation** (`/laboratoire/confirmation?session_id=…`) : si la commande
   existe déjà, elle propose le même bouton, authentifié par `session_id` et décompté sur le
-  **même** compteur. Sinon : « votre lien arrive par e-mail ». Le client a son fichier tout
-  de suite, même si le mail tarde.
+  **même** compteur : télécharger depuis la confirmation **utilise** le lien du mail (dit
+  sur la page et dans le mail). Sinon : « votre lien arrive par e-mail ». Le client a son
+  fichier tout de suite, même si le mail tarde.
 - **Remboursement** (`charge.refunded`) : les droits de la commande deviennent inutilisables
   (le contrôle `paid` du point 2 suffit).
-- **Renvoyer un lien** (mail perdu, lien épuisé) : script serveur (`make prod-download-reissue
+- **Renvoyer un lien** (mail perdu, lien utilisé, fichier perdu ; CGV art. 6 : « qui lui
+  renvoie un lien ») : script serveur (`make prod-download-reissue
   ORDER=…`) qui crée un nouveau droit et renvoie le mail. Phase 1, Franck le lance à la
   demande d'Éléonore.
 
@@ -284,12 +296,15 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
   2. Récapitulatif : produit, édition, licence, prix, code promo s'il y en a, total payé ;
      « TVA non applicable, art. 293 B du CGI » tant que `!VAT_ENABLED`.
   3. Bouton **« Télécharger mon fichier »** (vers la page de téléchargement) et la règle
-     du lien (« 3 fois, jusqu'au {date} », §14).
+     du lien : « Ce lien permet **un seul téléchargement**, jusqu'au {date}. Enregistrez
+     le fichier sur votre ordinateur. Si vous l'avez déjà téléchargé depuis la page de
+     confirmation, ce lien est utilisé. »
   4. Ce que couvre la licence, en une phrase : individuelle → nom de l'utilisateur ;
      équipe → « jusqu'à 10 personnes de {raison sociale} (SIREN …) » ; entreprise →
      « les membres de {raison sociale} ». Renvoi à l'article 7 des CGV.
   5. « Votre facture vous parvient dans un mail séparé, envoyé par Stripe. »
-  6. **Les deux phrases cochées, mot pour mot**, avec leur heure.
+  6. **Les phrases cochées, mot pour mot** (les trois obligatoires, et la case recontact
+     si elle l'est), avec leur heure.
   7. « Les conditions générales de vente (version {cgv_version}) applicables à votre
      commande sont jointes à ce mail. »
   8. « Un souci pour télécharger ? Répondez simplement à ce mail. »
@@ -299,7 +314,7 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
   celle de `cgv_version` recopiée dans la commande, à condition que l'admin n'ait pas
   changé de PDF entre-temps (fenêtre de quelques secondes, acceptée).
 - `reply_to` = adresse de contact d'Éléonore. Envoyé en HTML + texte.
-- Les deux phrases et les définitions des licences sont **dans le code**
+- Les phrases des cases et les définitions des licences sont **dans le code**
   (`packages/shared`), pas dans l'admin : ce sont des textes contractuels qui ne changent
   qu'avec une nouvelle version des CGV, donc avec nous.
 
@@ -307,7 +322,9 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
 - Objet : « Nouvelle vente : {montant}, {document} ».
 - Produit, édition, licence, montant et code promo, acheteur (nom, e-mail), raison
   sociale et SIREN (avec « à vérifier » si la clé de Luhn échoue), utilisateur nommé,
-  version des CGV et heure des cases. `reply_to` = l'acheteur.
+  version des CGV et heure des cases, **« Accepte d'être recontacté·e : oui / non »**
+  (les commandes ne sont pas dans l'admin : ce mail est sa seule trace côté site).
+  `reply_to` = l'acheteur.
 
 ### Les deux
 - Toujours une seule fois par commande (idempotence, `03` §1). Le mail actuel prévu pour
@@ -330,14 +347,24 @@ migration** (ADR #4).
 
 - **Droit de rétractation (contenu numérique)** : le client **y renonce expressément**
   pour accéder tout de suite au fichier (art. L221-28 13° du Code de la consommation).
-  - **Deux cases sur la fiche produit**, distinctes et non pré-cochées, texte exact des
-    CGV (art. 3) :
-    - « J'ai lu et j'accepte les CGV et la licence d'utilisation (article 7) » (« CGV » et
-      « article 7 » mènent à `/cgv`, nouvel onglet) ;
-    - « Je demande l'accès immédiat au Support et je reconnais que je perds mon droit de
-      rétractation dès le début du téléchargement ».
-  - Le bouton d'achat reste inactif tant que les deux ne sont pas cochées, et le serveur
-    revérifie.
+  - **Quatre cases sur la fiche produit**, distinctes et non pré-cochées (demande
+    d'Éléonore du 2026-12-08), dans cet ordre :
+    1. *Obligatoire* — « J'ai lu et j'accepte les CGV et la licence d'utilisation
+       (article 7) » (« CGV » et « article 7 » mènent à `/cgv`, nouvel onglet) ;
+    2. *Obligatoire* — case **licence**, texte selon la licence choisie (**proposé, à
+       valider par Éléonore**, §14) :
+       - individuelle : « J'ai bien compris que ma licence individuelle est réservée à une
+         seule personne et ne peut être ni partagée, ni transmise. »
+       - équipe : « J'ai bien compris que ma licence équipe couvre au plus 10 personnes de
+         ma structure, pour un usage interne. »
+       - entreprise : « J'ai bien compris que ma licence entreprise couvre les membres de
+         ma structure, pour un usage interne, hors filiales. »
+    3. *Obligatoire* — « Je demande l'accès immédiat au Support et je reconnais que je
+       perds mon droit de rétractation dès le début du téléchargement » ;
+    4. *Facultative* — « J'accepte qu'Éléonore me recontacte au sujet de cet achat »
+       (même formule que les ressources gratuites).
+  - Le bouton d'achat reste inactif tant que les trois cases obligatoires ne sont pas
+    cochées, et le serveur revérifie. Changer de licence décoche la case 2.
   - Horodatages et version des CGV conservés dans `orders` (§6), phrases rappelées dans le
     mail client (§7).
   - Les clients professionnels n'ont pas de droit de rétractation (CGV art. 10.3) : les
@@ -376,9 +403,10 @@ dépassera une dizaine de produits.
 6. Fichiers déposés dans le dossier « Produits », familles rattachées.
 7. CGV volet numérique en ligne (`legal_documents`), son PDF et sa version dans
    `shop_page`, puis `show_cgv` et `shop_enabled` activés. Avant cela, corrections
-   demandées à Éléonore le 2026-12-08 : « panier » à retirer (art. 3), règle des
-   téléchargements à aligner (art. 6, §14), médiation ouverte à tout consommateur et non
-   à la seule licence individuelle (art. 13).
+   demandées à Éléonore le 2026-12-08 : « panier » à retirer et **liste des cases** à
+   mettre à jour (art. 3 : quatre cases, dont la case licence et la case recontact
+   facultative), « **un seul téléchargement** » à ajouter (art. 6), médiation ouverte à
+   tout consommateur et non à la seule licence individuelle (art. 13).
 8. **À vérifier** avec Indy ou un comptable : mentions de facture B2B exigées par la
    réforme de la facturation électronique (SIREN du client notamment) et date
    d'application pour une micro-entreprise.
@@ -395,7 +423,8 @@ dépassera une dizaine de produits.
 3. Checkout en français, **sans adresse de livraison ni port**, codes promo acceptés,
    adresse de facturation demandée, achat « pour une organisation » possible.
 4. Mention 293 B à l'écran de paiement **et** sur la facture Stripe ; `vat_applied=false`.
-5. Achat impossible sans **les deux cases** (vérifié côté serveur).
+5. Achat impossible sans **les trois cases obligatoires** (vérifié côté serveur) ; la case
+   recontact est facultative et enregistrée.
 5 bis. Seuls les prix portant une métadonnée `licence` valide sont proposés ; la licence
    est déduite du prix côté serveur, jamais reçue du navigateur.
 5 ter. Licence équipe ou entreprise : raison sociale et SIREN obligatoires sur la page de
@@ -404,15 +433,17 @@ dépassera une dizaine de produits.
    rejeu Vitest).
 7. Le jeton en clair n'est jamais stocké ; afficher la page de téléchargement ne décompte
    rien.
-8. 3 téléchargements maximum (test de concurrence), refus après 7 jours, refus après
-   remboursement, essai rendu si la lecture du fichier échoue.
+8. **Un seul téléchargement** (test de concurrence), refus après 7 jours, refus après
+   remboursement, essai rendu si la lecture du fichier échoue ou si l'envoi est
+   interrompu.
 9. Un ZIP ou un PDF du dossier « Produits » n'est **pas** accessible par `/assets/{id}`
    sans authentification (test).
 10. Emails client et Éléonore envoyés une seule fois par commande.
 11. Le mail client contient la date et l'heure, le produit, l'édition, le prix, la
-    licence, les deux phrases cochées mot pour mot, et le PDF des CGV en pièce jointe
+    licence, les phrases cochées mot pour mot, et le PDF des CGV en pièce jointe
     (test sur le rendu du mail).
-12. `orders` conserve licence, édition, version des CGV et heures des deux cases pour
+12. `orders` conserve licence, édition, version des CGV, heures des trois cases et
+    recontact pour
     toute commande de fichier (test du webhook).
 
 ---
@@ -563,15 +594,11 @@ La logique d'inscription (étape 4) est **factorisée** avec la route newsletter
 
 ---
 
-## 14. Questions ouvertes (posées à Éléonore le 2026-12-08)
+## 14. Questions ouvertes
 
-Aucune ne bloque le code : la valeur par défaut est indiquée, le changement est mineur.
+Tranché le 2026-12-08 : un seul téléchargement (7 jours) ; texte du mail modifiable dans
+l'admin ; filiales sur devis ; texte de l'aperçu validé ; case licence et case recontact
+ajoutées.
 
-1. **Trois téléchargements, ou illimité pendant 7 jours ?** Décidé le 2026-11-04 :
-   3 fois, 7 jours. Ses CGV (art. 6) ne parlent que des 7 jours. *Par défaut : 3 fois,
-   et l'article 6 à compléter.* Si elle choisit l'illimité : `max_downloads` à `NULL`.
-2. **Texte du mail modifiable dans l'admin ?** *Par défaut : oui* (`paid_mail_*`, §3).
-3. **Filiales et sociétés liées** (CGV art. 7.2, licence entreprise : « couvertes si
-   expressément indiqué à la commande »). *Par défaut : pas de champ, sur devis*, sinon
-   un champ facultatif de plus sur la page de paiement suffirait.
-4. **Relecture du texte** des deux mails (aperçu publié).
+Reste à valider par Éléonore (ne bloque pas le code) :
+1. **Texte exact de la case licence**, pour chacune des trois licences (proposition au §9).

@@ -42,9 +42,11 @@ Un produit est dit **disponible** s'il est gratuit, ou payant avec la vente ouve
      structure » · « toute la structure, usage interne »). La première proposée est
      sélectionnée. Sous le groupe : « Raison sociale et SIREN vous seront demandés à
      l'étape suivante » pour équipe et entreprise.
-   - **Deux cases non cochées par défaut**, texte exact des CGV (`05` §9). Bouton
-     **« Acheter et télécharger »** inactif tant que les deux ne sont pas cochées
+   - **Quatre cases non cochées par défaut** (`05` §9) : CGV, licence (texte selon la
+     licence choisie), accès immédiat, puis recontact (facultative). Bouton **« Acheter et
+     télécharger »** inactif tant que les trois obligatoires ne sont pas cochées
      (`aria-describedby` vers les cases ; message annoncé si l'on clique quand même).
+     Changer de licence décoche la case licence.
    - Une ligne : « Paiement sécurisé par Stripe · facture envoyée par e-mail · code promo
      accepté à l'étape suivante. »
    - Une ligne : « Filiales, plusieurs structures ? [Demander un devis](/contact) ».
@@ -78,18 +80,19 @@ poulpe de ses bandeaux LinkedIn)*. Le cadrage suit le ratio natif du fichier
   (décompte partagé avec le mail, cf. `05` §6).
 - Pas encore enregistrée → « Paiement reçu, votre lien de téléchargement arrive par
   e-mail », avec une nouvelle vérification après quelques secondes.
-- Rappel : 3 téléchargements, 7 jours ; facture envoyée par Stripe.
+- Rappel : **un seul téléchargement** (enregistrez le fichier ; télécharger ici utilise
+  le lien du mail), 7 jours ; facture envoyée par Stripe.
 
 ## `/laboratoire/telechargement/{token}` (lien du mail)
-- `noindex`, hors sitemap. Nom du produit, téléchargements restants, date limite, bouton
+- `noindex`, hors sitemap. Nom du produit, « un seul téléchargement », date limite, bouton
   « Télécharger » (POST). **Ouvrir la page ne consomme pas d'essai.**
-- Lien expiré, épuisé ou commande remboursée → message clair + lien vers `/contact`
+- Lien expiré, déjà utilisé ou commande remboursée → message clair + lien vers `/contact`
   (« Éléonore vous renverra un lien »).
 
 ## Parcours
-Carte de famille → catalogue filtré → fiche → licence + deux cases → **Stripe Checkout**
+Carte de famille → catalogue filtré → fiche → licence + cases → **Stripe Checkout**
 (code promo, facturation, raison sociale et SIREN selon la licence) → `/laboratoire/confirmation`
-(téléchargement immédiat) + mail avec le lien (3 fois, 7 jours) + facture Stripe.
+(téléchargement immédiat) + mail avec le lien (une fois, 7 jours) + facture Stripe.
 
 ## A11y / SEO
 - `h1` = nom du produit. Données structurées `Product` (nom, image, prix, disponibilité).
@@ -102,7 +105,7 @@ Carte de famille → catalogue filtré → fiche → licence + deux cases → **
 - Les cartes de famille ne mènent au catalogue que si la vente est ouverte et la famille non
   vide.
 - Filtre par famille fonctionnel sans JavaScript (rendu serveur de `?famille=`).
-- Achat impossible sans les deux cases ; licence choisie au clavier ; mention 293 B
+- Achat impossible sans les trois cases obligatoires ; licence choisie au clavier ; mention 293 B
   présente.
 - Le fichier se télécharge depuis la confirmation et depuis le mail ; la page de
   téléchargement ne décompte rien à l'affichage.
