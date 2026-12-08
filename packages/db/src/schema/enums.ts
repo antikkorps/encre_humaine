@@ -27,3 +27,5 @@ export const downloadProfileEnum = app.enum("download_profile", [
   "manager",
   "transition",
 ]);
+/** Licence d'un fichier vendu — CGV numériques art. 7.2, docs/05-shop.md §1. */
+export const licenceEnum = app.enum("licence", ["individuelle", "equipe", "entreprise"]);

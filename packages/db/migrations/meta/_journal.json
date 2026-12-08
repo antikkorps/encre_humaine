@@ -71,6 +71,13 @@
       "when": 1796742847071,
       "tag": "0009_diagnostics_consent_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796743901743,
+      "tag": "0010_labo_vente_fichiers",
+      "breakpoints": true
     }
   ]
 }
