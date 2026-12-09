@@ -4,8 +4,8 @@ import { consumeGrant, type GrantView, markDelivered, releaseGrant } from "./pai
 
 /**
  * Remise d'un fichier acheté — docs/05-shop.md §6, points 2 à 6. Un seul
- * téléchargement : l'essai est pris AVANT l'envoi (deux clics simultanés n'en
- * font qu'un) puis rendu si l'envoi n'aboutit pas. Directus et le flux sont
+ * téléchargement, relançable 15 minutes : l'essai est pris AVANT l'envoi, puis
+ * rendu si l'envoi n'aboutit pas. Pendant la grâce, chaque clic remet le fichier. Directus et le flux sont
  * injectés → testable sous PGlite.
  */
 

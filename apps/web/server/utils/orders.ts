@@ -122,22 +122,38 @@ export async function recordCheckoutSession(
   });
   if (!saved) return { created: false, order: null }; // rejeu : déjà traité
 
-  // Best-effort : un échec d'email ne crée pas de doublon ni de 5xx (docs/03 §1).
-  // Envois indépendants : l'alerte d'Éléonore est sa seule trace de la vente,
-  // elle part même si le mail de l'acheteur échoue (renvoi : docs/05 §6).
+  await sendOrderMails(saved.order, saved.download, emailer);
+  return { created: true, order: saved.order };
+}
+
+/**
+ * Best-effort : un échec d'email ne crée pas de doublon ni de 5xx (docs/03 §1).
+ * Envois indépendants : l'alerte d'Éléonore est sa seule trace de la vente,
+ * elle part même si le mail de l'acheteur échoue (renvoi : docs/05 §6).
+ */
+async function sendOrderMails(
+  order: Order,
+  download: OrderDownload | null,
+  emailer: OrderEmailer,
+): Promise<void> {
   const sent = await Promise.allSettled([
-    emailer.sendCustomerConfirmation(saved.order, saved.download),
-    emailer.sendOwnerNotification(saved.order),
+    emailer.sendCustomerConfirmation(order, download),
+    emailer.sendOwnerNotification(order),
   ]);
   for (const result of sent) {
     if (result.status === "rejected") {
-      console.error(
-        `[stripe/webhook] envoi email commande ${saved.order.id} échoué :`,
-        result.reason,
-      );
+      console.error(`[stripe/webhook] envoi email commande ${order.id} échoué :`, result.reason);
     }
   }
-  return { created: true, order: saved.order };
+}
+
+/**
+ * La session est-elle réglée ? `no_payment_required` = total à 0 (code promo à
+ * 100 %) : c'est une vente comme une autre. `unpaid` = paiement différé en
+ * attente, enregistré plus tard par `checkout.session.async_payment_succeeded`.
+ */
+export function isSessionPaid(session: Stripe.Checkout.Session): boolean {
+  return session.payment_status === "paid" || session.payment_status === "no_payment_required";
 }
 
 /**

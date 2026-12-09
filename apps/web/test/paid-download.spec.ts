@@ -177,6 +177,23 @@ describe("markDelivered", () => {
   });
 });
 
+describe("après un renvoi de lien", () => {
+  it("la page de confirmation prend le droit le plus récent de la commande", async () => {
+    const { orderId } = await purchase();
+    const first = await findGrantBySession(db, "cs_1");
+    await consumeGrant(db, first?.id ?? "", new Date(Date.now() - 20 * 60_000));
+    const { tokenHash } = generateConfirmationToken();
+    await db.insert(downloadGrants).values({
+      orderId,
+      stripeProductId: "prod_1",
+      tokenHash,
+      expiresAt: new Date(Date.now() + 7 * DAY),
+      createdAt: new Date(Date.now() + 1000),
+    });
+    expect(await findGrantBySession(db, "cs_1")).toMatchObject({ usable: true, remaining: 1 });
+  });
+});
+
 describe("isCheckoutSessionId", () => {
   it("n'accepte que la forme d'un identifiant de session Stripe", () => {
     expect(isCheckoutSessionId("cs_test_a1B2c3D4e5F6g7H8i9")).toBe(true);

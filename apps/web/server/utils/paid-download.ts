@@ -1,4 +1,15 @@
-import { and, type Database, downloadGrants, eq, gt, isNull, or, orders, sql } from "@encre/db";
+import {
+  and,
+  type Database,
+  desc,
+  downloadGrants,
+  eq,
+  gt,
+  isNull,
+  or,
+  orders,
+  sql,
+} from "@encre/db";
 import type { LabLicence } from "@encre/shared/validation";
 import { hashToken } from "./newsletter";
 
@@ -71,6 +82,8 @@ async function findGrant(db: Database, where: ReturnType<typeof eq>, now: Date) 
     .from(downloadGrants)
     .innerJoin(orders, eq(orders.id, downloadGrants.orderId))
     .where(where)
+    // Après un renvoi, une commande a plusieurs droits : le plus récent fait foi.
+    .orderBy(desc(downloadGrants.createdAt))
     .limit(1);
   return row ? toView(row as GrantRow, now) : null;
 }

@@ -12,7 +12,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import type Stripe from "stripe";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashToken } from "../server/utils/newsletter";
-import { type OrderEmailer, recordCheckoutSession } from "../server/utils/orders";
+import { isSessionPaid, type OrderEmailer, recordCheckoutSession } from "../server/utils/orders";
 
 // 0000 crée `orders` ; 0010 lui ajoute la preuve des commandes de fichiers.
 const MIGRATIONS = [
@@ -235,5 +235,17 @@ describe("webhook Stripe — achat d'un fichier (docs/05 §6)", () => {
   it("une ancienne commande sans licence ne crée aucun droit", async () => {
     await recordCheckoutSession(db, paidSession("cs_old"), capturingEmailer().emailer);
     expect(await db.select().from(downloadGrants)).toHaveLength(0);
+  });
+});
+
+// Revue du 2026-12-09 : un code promo à 100 % donne `no_payment_required`, pas
+// `paid` ; sans ce cas, la commande, le lien et les mails étaient perdus.
+describe("isSessionPaid", () => {
+  it("payée, ou rien à payer (code promo à 100 %) ; jamais en attente", () => {
+    const session = (payment_status: string) =>
+      ({ ...paidSession(), payment_status }) as Stripe.Checkout.Session;
+    expect(isSessionPaid(session("paid"))).toBe(true);
+    expect(isSessionPaid(session("no_payment_required"))).toBe(true);
+    expect(isSessionPaid(session("unpaid"))).toBe(false);
   });
 });

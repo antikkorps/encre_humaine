@@ -256,7 +256,12 @@ depuis les métadonnées et les champs de la session :
 Nullable pour les anciennes lignes ; pour une commande de fichier, le webhook les
 renseigne toujours (test Vitest).
 
-### Création (webhook `checkout.session.completed`)
+### Création (webhook `checkout.session.completed`, ou `checkout.session.async_payment_succeeded`)
+- Session **réglée** = `payment_status` `paid` **ou `no_payment_required`** (total à 0 avec
+  un code promo à 100 % : c'est une vente, avec lien et mails). `unpaid` (paiement
+  différé) : rien tant que `async_payment_succeeded` n'est pas arrivé (revue du 2026-12-09).
+- Après un renvoi de lien, une commande a plusieurs droits : la page de confirmation
+  utilise le **plus récent**.
 - Dans **la même transaction** que l'insertion de la commande, et **seulement si la
   commande vient d'être créée** (rejeu Stripe = ni nouveau droit, ni nouveau mail).
 - Le jeton (32 octets aléatoires, base64url) n'existe en clair qu'en mémoire, le temps
@@ -434,6 +439,8 @@ dépassera une dizaine de produits.
 
 ## 11. Avant l'ouverture (checklist hors code)
 
+0. Endpoint webhook Stripe abonné à `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded` et `charge.refunded`.
 1. **Éléonore** : compte Stripe **activé en mode réel** (identité, SIRET, RIB).
    Médiateur de la consommation : **fait** (2026-12-08).
 2. Modèle de facture Stripe : nom, adresse, SIRET d'Éléonore, préfixe de numérotation.
