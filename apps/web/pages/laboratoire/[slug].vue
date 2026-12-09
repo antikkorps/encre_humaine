@@ -22,10 +22,8 @@ if (!product.value) {
 
 const siteName = "L'Encre Humaine";
 const isFree = computed(() => product.value?.access === "free");
-const priceLabel = computed(() => {
-  const p = product.value;
-  return p && p.unitAmount !== null && p.currency ? formatPrice(p.unitAmount, p.currency) : "";
-});
+// Une licence : son prix ; plusieurs : « à partir de » la moins chère.
+const priceLabel = computed(() => fromPriceLabel(product.value?.prices ?? []));
 const productFileLabel = computed(() => fileLabel(product.value?.file));
 
 // Galerie : visuel principal sélectionnable au clavier (boutons) ; pas de lightbox (phase 2).
@@ -40,27 +38,6 @@ const mainImageSize = computed(() =>
 const mainIsPortrait = computed(
   () => !!mainImage.value && imageFrame(mainImage.value) === "portrait",
 );
-
-// Achat direct (panier minimal mono-produit, docs/05 §3). Aucun prix transporté.
-const quantity = ref(1);
-const buying = ref(false);
-const buyError = ref(false);
-
-async function buy() {
-  if (!product.value?.priceId) return;
-  buying.value = true;
-  buyError.value = false;
-  try {
-    const { url } = await $fetch("/api/shop/checkout", {
-      method: "POST",
-      body: { items: [{ priceId: product.value.priceId, quantity: quantity.value }] },
-    });
-    await navigateTo(url, { external: true });
-  } catch {
-    buyError.value = true;
-    buying.value = false;
-  }
-}
 
 useSeoMeta({
   title: () => `${product.value?.name ?? "Produit"} — ${siteName}`,
@@ -145,6 +122,9 @@ if (product.value) {
           </span>
           <span v-if="productFileLabel" class="text-sm text-ink/55">{{ productFileLabel }}</span>
         </p>
+        <p v-if="product.edition" class="mt-1 text-sm text-ink/60">
+          Édition : {{ product.edition }}
+        </p>
         <!-- Franchise en base de TVA (docs/06 §4, ADR #4) — près du prix. -->
         <p v-if="!isFree" class="mt-1 text-xs text-ink/45">
           TVA non applicable, art. 293 B du CGI.
@@ -211,34 +191,12 @@ if (product.value) {
           <FreeDownloadForm :slug="product.slug" class="mt-5" />
         </div>
 
-        <template v-else>
-          <!-- Achat direct -->
-          <div class="flex flex-wrap items-end gap-4">
-            <div>
-              <label for="qty" class="block text-sm text-ink/60">Quantité</label>
-              <input
-                id="qty"
-                v-model.number="quantity"
-                type="number"
-                min="1"
-                max="20"
-                class="mt-1 w-20 rounded-xl border border-ink/15 bg-paper/40 px-3 py-2 text-ink transition-colors focus:border-teal-500 focus:bg-white"
-              />
-            </div>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-7 py-3 font-semibold text-white shadow-soft transition-colors hover:bg-teal-800 disabled:opacity-60"
-              :disabled="buying"
-              @click="buy"
-            >
-              {{ buying ? "Redirection…" : "Acheter" }}
-              <span v-if="!buying" aria-hidden="true">→</span>
-            </button>
-          </div>
-          <p v-if="buyError" class="mt-3 text-sm text-orange-700" role="alert">
-            Le paiement n'a pas pu démarrer. Merci de réessayer dans un instant.
-          </p>
-        </template>
+        <!-- Achat : licence, champ propre à la licence, quatre cases (docs/06 §Achat). -->
+        <div v-else class="rounded-3xl border border-ink/5 bg-white p-6 shadow-soft sm:p-7">
+          <LabPurchaseForm :prices="product.prices" />
+        </div>
+
+        <LabProductContents v-if="product.tableOfContents" :text="product.tableOfContents" class="mt-8" />
 
         <!-- Caractéristiques du jeu -->
         <dl

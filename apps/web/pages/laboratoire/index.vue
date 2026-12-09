@@ -58,8 +58,7 @@ const products = computed<ProductSummary[]>(() =>
       image: p.images[0],
       imageAlt: p.name,
       free: p.access === "free",
-      priceLabel:
-        p.unitAmount !== null && p.currency ? formatPrice(p.unitAmount, p.currency) : undefined,
+      priceLabel: fromPriceLabel(p.prices) || undefined,
       familyTitle: p.family?.title || undefined,
       fileLabel: fileLabel(p.file),
       available: true,

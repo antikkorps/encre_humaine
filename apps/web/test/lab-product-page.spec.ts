@@ -26,6 +26,23 @@ const GEPP = {
 };
 registerEndpoint("/api/shop/products/gepp", () => GEPP);
 
+const KIT = {
+  ...GEPP,
+  slug: "kit",
+  name: "Le kit",
+  access: "paid",
+  edition: "Décembre 2026",
+  tableOfContents: "1. Préparer\n2. Animer\n3. Conclure",
+  prices: [
+    { priceId: "price_ind", licence: "individuelle", unitAmount: 3900, currency: "eur" },
+    { priceId: "price_eq", licence: "equipe", unitAmount: 8900, currency: "eur" },
+  ],
+  priceId: "price_ind",
+  unitAmount: 3900,
+  currency: "eur",
+};
+registerEndpoint("/api/shop/products/kit", () => KIT);
+
 describe("fiche d'un outil du Laboratoire", () => {
   it("place la description sous le visuel, hors de la colonne du formulaire", async () => {
     const wrapper = await mountSuspended(ProductPage, { route: "/laboratoire/gepp" });
@@ -71,5 +88,19 @@ describe("fiche d'un outil du Laboratoire", () => {
     expect(img.attributes("src")).not.toContain("fit=cover");
     expect(img.attributes("class")).toMatch(/max-h-/);
     expect(img.classes()).not.toContain("object-cover");
+  });
+
+  it("outil payant : prix « à partir de », édition, sommaire et formulaire de licence", async () => {
+    const wrapper = await mountSuspended(ProductPage, { route: "/laboratoire/kit" });
+    const text = wrapper.text();
+    expect(text).toContain("à partir de");
+    expect(text).toContain("Édition : Décembre 2026");
+    expect(wrapper.findAll('[data-part="sommaire"] li').map((li) => li.text())).toEqual([
+      "1. Préparer",
+      "2. Animer",
+      "3. Conclure",
+    ]);
+    expect(wrapper.find('[data-part="action"] legend').text()).toBe("Licence");
+    expect(text).not.toContain("Quantité");
   });
 });
