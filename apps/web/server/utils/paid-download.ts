@@ -1,4 +1,5 @@
 import { and, type Database, downloadGrants, eq, gt, isNull, orders, sql } from "@encre/db";
+import type { LabLicence } from "@encre/shared/validation";
 import { hashToken } from "./newsletter";
 
 /**
@@ -12,6 +13,8 @@ export interface GrantView {
   orderId: string;
   stripeProductId: string;
   productName: string;
+  /** Licence achetée (récapitulatif de la page de confirmation). */
+  licence: LabLicence | null;
   remaining: number;
   expiresAt: Date;
   /** Premier téléchargement (pour « déjà téléchargé le… ») ; `null` sinon. */
@@ -30,6 +33,7 @@ const GRANT_FIELDS = {
   status: orders.status,
   fulfilledAt: orders.fulfilledAt,
   items: orders.items,
+  licence: orders.licence,
 };
 type GrantRow = { [K in keyof typeof GRANT_FIELDS]: (typeof GRANT_FIELDS)[K]["_"]["data"] };
 
@@ -40,6 +44,7 @@ function toView(row: GrantRow, now: Date): GrantView {
     orderId: row.orderId,
     stripeProductId: row.stripeProductId,
     productName: row.items[0]?.name ?? "Votre fichier",
+    licence: row.licence,
     remaining,
     expiresAt: row.expiresAt,
     deliveredAt: row.fulfilledAt,
@@ -55,6 +60,11 @@ async function findGrant(db: Database, where: ReturnType<typeof eq>, now: Date) 
     .where(where)
     .limit(1);
   return row ? toView(row as GrantRow, now) : null;
+}
+
+/** Forme d'un identifiant de session Checkout : évite une requête pour n'importe quoi. */
+export function isCheckoutSessionId(id: string): boolean {
+  return /^cs_(test|live)_[A-Za-z0-9]{10,255}$/.test(id);
 }
 
 /** Droit du lien envoyé par mail ; `null` si le jeton est inconnu. */

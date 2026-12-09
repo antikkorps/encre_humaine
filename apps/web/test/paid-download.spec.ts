@@ -9,11 +9,14 @@ import { PGlite } from "@electric-sql/pglite";
 import { type Database, downloadGrants, orders } from "@encre/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { ProductFileRef } from "../server/utils/lab-product";
 import { generateConfirmationToken } from "../server/utils/newsletter";
+import { type PurchasedFile, startPaidDelivery } from "../server/utils/paid-delivery";
 import {
   consumeGrant,
   findGrantBySession,
   findGrantByToken,
+  isCheckoutSessionId,
   markDelivered,
   releaseGrant,
 } from "../server/utils/paid-download";
@@ -63,7 +66,12 @@ describe("findGrantByToken / findGrantBySession", () => {
   it("retrouve le droit par le jeton du mail ou par la session Stripe", async () => {
     const { token } = await purchase();
     const byToken = await findGrantByToken(db, token);
-    expect(byToken).toMatchObject({ stripeProductId: "prod_1", remaining: 1, usable: true });
+    expect(byToken).toMatchObject({
+      stripeProductId: "prod_1",
+      licence: "individuelle",
+      remaining: 1,
+      usable: true,
+    });
     expect((await findGrantBySession(db, "cs_1"))?.id).toBe(byToken?.id);
     expect(await findGrantByToken(db, "inconnu")).toBeNull();
   });
@@ -116,5 +124,93 @@ describe("markDelivered", () => {
     await markDelivered(db, orderId);
     const [again] = await db.select().from(orders);
     expect(again?.fulfilledAt?.getTime()).toBe(first?.fulfilledAt?.getTime());
+  });
+});
+
+describe("isCheckoutSessionId", () => {
+  it("n'accepte que la forme d'un identifiant de session Stripe", () => {
+    expect(isCheckoutSessionId("cs_test_a1B2c3D4e5F6g7H8i9")).toBe(true);
+    expect(isCheckoutSessionId("cs_live_a1B2c3D4e5F6g7H8i9")).toBe(true);
+    expect(isCheckoutSessionId("cs_1")).toBe(false);
+    expect(isCheckoutSessionId("pi_test_a1B2c3D4e5F6g7H8i9")).toBe(false);
+    expect(isCheckoutSessionId("cs_test_a1B2c3D4e5F6'; drop")).toBe(false);
+  });
+});
+
+describe("startPaidDelivery", () => {
+  const file: ProductFileRef = {
+    id: "f1",
+    type: "application/zip",
+    filename: "kit.zip",
+    format: "ZIP",
+    size: 800_000,
+  };
+  const product: PurchasedFile = { slug: "kit", name: "Kit", file };
+  const body = () => new ReadableStream({ start: (c) => c.close() });
+  const deps = (over: Partial<Parameters<typeof startPaidDelivery>[2]> = {}) => ({
+    loadFile: async () => product,
+    fetchFile: async () => body(),
+    ...over,
+  });
+
+  async function grantOf(token: string) {
+    const grant = await findGrantByToken(db, token);
+    if (!grant) throw new Error("droit introuvable");
+    return grant;
+  }
+
+  it("envoi terminé : l'essai est pris et la commande passe « livrée »", async () => {
+    const { token } = await purchase();
+    const delivery = await startPaidDelivery(db, await grantOf(token), deps());
+    if (!delivery.ok) throw new Error(delivery.reason);
+    expect(delivery.product.slug).toBe("kit");
+    await delivery.settle(true);
+    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 0, usable: false });
+    const [order] = await db.select().from(orders);
+    expect(order?.fulfillmentStatus).toBe("delivered");
+  });
+
+  it("connexion coupée avant la fin : l'essai est rendu, rien n'est livré", async () => {
+    const { token } = await purchase();
+    const delivery = await startPaidDelivery(db, await grantOf(token), deps());
+    if (!delivery.ok) throw new Error(delivery.reason);
+    await delivery.settle(false);
+    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 1, deliveredAt: null });
+  });
+
+  it("fichier illisible après la prise de l'essai : l'essai est rendu", async () => {
+    const { token } = await purchase();
+    const delivery = await startPaidDelivery(
+      db,
+      await grantOf(token),
+      deps({ fetchFile: async () => null }),
+    );
+    expect(delivery).toEqual({ ok: false, reason: "unreadable" });
+    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 1 });
+  });
+
+  it("produit introuvable : rien n'est décompté", async () => {
+    const { token } = await purchase();
+    const delivery = await startPaidDelivery(
+      db,
+      await grantOf(token),
+      deps({ loadFile: async () => null }),
+    );
+    expect(delivery).toEqual({ ok: false, reason: "missing" });
+    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 1 });
+  });
+
+  it("lien déjà utilisé : refus, sans lire le fichier", async () => {
+    const { token } = await purchase();
+    const grant = await grantOf(token);
+    await consumeGrant(db, grant.id);
+    let fetched = false;
+    const fetchFile = async () => {
+      fetched = true;
+      return body();
+    };
+    const delivery = await startPaidDelivery(db, grant, deps({ fetchFile }));
+    expect(delivery).toEqual({ ok: false, reason: "used" });
+    expect(fetched).toBe(false);
   });
 });
