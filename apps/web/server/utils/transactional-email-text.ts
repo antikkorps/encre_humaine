@@ -1,5 +1,3 @@
-import type { Order } from "@encre/db";
-
 /**
  * Signature commune aux mails envoyés aux visiteurs, dans la graphie demandée
  * par Éléonore (2026-12-04). Une seule source : un mail signé autrement que les
@@ -33,32 +31,24 @@ export function formatAmount(cents: number, currency: string): string {
   return `${value} ${currency.toUpperCase() === "EUR" ? "€" : currency.toUpperCase()}`;
 }
 
-/** Récapitulatif texte des lignes d'une commande. */
-export function orderLines(order: Order): string {
-  return order.items
-    .map((it) => `- ${it.quantity} × ${it.name} (${formatAmount(it.unitAmount, it.currency)})`)
-    .join("\n");
+/** « 8 décembre 2026 à 14 h 32 », heure de Paris quel que soit le serveur. */
+export function parisDateTime(date: Date): string {
+  const parts = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")} ${part("month")} ${part("year")} à ${Number(part("hour"))} h ${part("minute")}`;
 }
 
-/** Texte du mail de confirmation de commande (docs/03 §1). */
-export function orderConfirmationText(order: Order): string {
-  return [
-    order.name ? `Bonjour ${order.name},` : "Bonjour,",
-    "",
-    "Merci pour votre commande. Voici le récapitulatif :",
-    "",
-    orderLines(order),
-    "",
-    `Total : ${formatAmount(order.amountTotal, order.currency)}`,
-    // Ligne absente sans frais de port, plutôt qu'une ligne vide de plus.
-    ...(order.amountShipping
-      ? [`dont livraison : ${formatAmount(order.amountShipping, order.currency)}`]
-      : []),
-    "",
-    "TVA non applicable, art. 293 B du CGI.",
-    "",
-    "Nous revenons vers vous pour l'expédition.",
-    "",
-    EMAIL_SIGNATURE,
-  ].join("\n");
-}
+/** « 15 décembre 2026 », heure de Paris. */
+export const parisDate = (date: Date) =>
+  date.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "long" });
+
+/** SIREN lisible : « 123 456 789 ». */
+export const formatSiren = (siren: string) => siren.replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3");

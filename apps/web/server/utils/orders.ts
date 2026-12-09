@@ -1,5 +1,7 @@
-import { type Database, eq, type NewOrder, type Order, orders } from "@encre/db";
+import { type Database, downloadGrants, eq, type NewOrder, type Order, orders } from "@encre/db";
 import type Stripe from "stripe";
+import { generateConfirmationToken } from "./newsletter";
+import { sessionProof } from "./order-proof";
 
 /**
  * Logique « dure » de la boutique — docs/03-api-contracts.md §1.
@@ -8,10 +10,19 @@ import type Stripe from "stripe";
  * d'idempotence sous PGlite). Le handler webhook l'orchestre.
  */
 
+/** Lien de téléchargement d'un fichier acheté (docs/05 §6) : 1 fois, 7 jours. */
+export const DOWNLOAD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Le jeton n'existe en clair qu'ici, le temps d'écrire le mail (seul le hash est stocké). */
+export interface OrderDownload {
+  token: string;
+  expiresAt: Date;
+}
+
 /** Émetteur des emails de commande, injecté pour découpler l'envoi du 2xx. */
 export interface OrderEmailer {
-  /** Confirmation au client (best-effort, ne doit pas bloquer le 2xx). */
-  sendCustomerConfirmation(order: Order): Promise<void>;
+  /** Confirmation au client (best-effort) ; `download` = `null` hors achat de fichier. */
+  sendCustomerConfirmation(order: Order, download: OrderDownload | null): Promise<void>;
   /** Notification à Eléonore (best-effort). */
   sendOwnerNotification(order: Order): Promise<void>;
 }
@@ -62,14 +73,37 @@ export function sessionToOrder(session: Stripe.Checkout.Session): NewOrder {
     vatApplied: false,
     amountVat: 0,
     status: "paid",
+    ...sessionProof(session),
   };
+}
+
+type Tx = Pick<Database, "insert">;
+
+/**
+ * Droit de télécharger le fichier d'une commande de fichier (sinon `null`).
+ * Partagé par le webhook et le renvoi d'un lien (docs/05 §6).
+ */
+export async function grantDownload(
+  tx: Tx,
+  order: Order,
+  now = new Date(),
+): Promise<OrderDownload | null> {
+  const productId = order.items[0]?.stripeProductId;
+  if (!order.licence || !productId) return null;
+  const { token, tokenHash } = generateConfirmationToken();
+  const expiresAt = new Date(now.getTime() + DOWNLOAD_TTL_MS);
+  await tx
+    .insert(downloadGrants)
+    .values({ orderId: order.id, stripeProductId: productId, tokenHash, expiresAt });
+  return { token, expiresAt };
 }
 
 /**
  * Enregistre la commande issue d'un `checkout.session.completed`, de façon
  * idempotente (docs/03 §1.5) : `ON CONFLICT (stripe_session_id) DO NOTHING`.
- * - Première fois : insère, envoie les emails (best-effort), renvoie created=true.
- * - Rejeu Stripe : aucune insertion, aucun email, renvoie created=false.
+ * - Première fois : insère la commande ET son droit de téléchargement dans la
+ *   même transaction, envoie les emails (best-effort), renvoie created=true.
+ * - Rejeu Stripe : aucune insertion, aucun droit, aucun email, created=false.
  *
  * L'envoi d'email ne fait jamais échouer la persistance (découplage du 2xx).
  */
@@ -78,24 +112,48 @@ export async function recordCheckoutSession(
   session: Stripe.Checkout.Session,
   emailer: OrderEmailer,
 ): Promise<{ created: boolean; order: Order | null }> {
-  const inserted = await db
-    .insert(orders)
-    .values(sessionToOrder(session))
-    .onConflictDoNothing({ target: orders.stripeSessionId })
-    .returning();
+  const saved = await db.transaction(async (tx) => {
+    const [order] = await tx
+      .insert(orders)
+      .values(sessionToOrder(session))
+      .onConflictDoNothing({ target: orders.stripeSessionId })
+      .returning();
+    return order ? { order, download: await grantDownload(tx, order) } : null;
+  });
+  if (!saved) return { created: false, order: null }; // rejeu : déjà traité
 
-  const order = inserted[0] ?? null;
-  if (!order) return { created: false, order: null }; // rejeu : déjà traité
+  await sendOrderMails(saved.order, saved.download, emailer);
+  return { created: true, order: saved.order };
+}
 
-  // Best-effort : un échec d'email ne crée pas de doublon ni de 5xx (docs/03 §1).
-  try {
-    await emailer.sendCustomerConfirmation(order);
-    await emailer.sendOwnerNotification(order);
-  } catch (err) {
-    console.error(`[stripe/webhook] envoi email commande ${order.id} échoué :`, err);
+/**
+ * Best-effort : un échec d'email ne crée pas de doublon ni de 5xx (docs/03 §1).
+ * Envois indépendants : l'alerte d'Éléonore est sa seule trace de la vente,
+ * elle part même si le mail de l'acheteur échoue (renvoi : docs/05 §6).
+ */
+async function sendOrderMails(
+  order: Order,
+  download: OrderDownload | null,
+  emailer: OrderEmailer,
+): Promise<void> {
+  const sent = await Promise.allSettled([
+    emailer.sendCustomerConfirmation(order, download),
+    emailer.sendOwnerNotification(order),
+  ]);
+  for (const result of sent) {
+    if (result.status === "rejected") {
+      console.error(`[stripe/webhook] envoi email commande ${order.id} échoué :`, result.reason);
+    }
   }
+}
 
-  return { created: true, order };
+/**
+ * La session est-elle réglée ? `no_payment_required` = total à 0 (code promo à
+ * 100 %) : c'est une vente comme une autre. `unpaid` = paiement différé en
+ * attente, enregistré plus tard par `checkout.session.async_payment_succeeded`.
+ */
+export function isSessionPaid(session: Stripe.Checkout.Session): boolean {
+  return session.payment_status === "paid" || session.payment_status === "no_payment_required";
 }
 
 /**

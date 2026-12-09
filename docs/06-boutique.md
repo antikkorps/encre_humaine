@@ -23,24 +23,41 @@ Un produit est dit **disponible** s'il est gratuit, ou payant avec la vente ouve
 3. **Catalogue** (`#outils`, dès qu'un produit est disponible) : filtres par famille (« Tous » + une
    pastille par famille non vide), lisibles au clavier, reflétés dans l'URL
    (`?famille=`, `canonical` = `/laboratoire`). Grille de `ProductCard` : visuel, nom,
-   `tagline`, **famille**, **format et poids** (« ZIP · 812 Ko »), prix (Stripe) ou
-   pastille **« Gratuit »**, « Voir ».
+   `tagline`, **famille**, **format et poids** (« ZIP · 812 Ko »), prix (Stripe, « à partir
+   de » le prix le plus bas des licences) ou pastille **« Gratuit »**, « Voir ».
    - États : **chargement** (squelette), **vide** (`empty_message`), **erreur** (message
      sobre).
 4. Sections « En ce moment », manifeste, newsletter : inchangées.
 
 ## `/laboratoire/{slug}` — Fiche produit
 1. **Galerie** : `images` (lightbox accessible).
-2. **Infos** : `name`, `tagline`, famille, prix (Stripe), `description`, « Ce que contient
-   l'outil » (`game_details`), format et poids lus sur le fichier.
-3. **Achat** :
-   - Case **non cochée par défaut** : « Je demande l'accès immédiat au fichier et je
-     renonce à mon droit de rétractation. » Bouton **« Acheter et télécharger »** inactif
-     tant qu'elle n'est pas cochée (et attribut `aria-describedby` vers la case).
+2. **Infos** : `name`, `tagline`, famille, **édition**, `description`, **sommaire**
+   (`table_of_contents`, repliable s'il est long), « Ce que contient l'outil »
+   (`game_details` : pages, logiciel…), format et poids lus sur le fichier
+   (CGV art. 2, révision du 2026-12-08).
+3. **Achat** (révision du 2026-12-08, CGV v1.1) :
+   - **Choix de la licence** : un groupe de boutons radio (`fieldset` + `legend`
+     « Licence »), une option par licence proposée : nom, prix, qui est couvert en une
+     ligne (« 1 personne, nommée à la commande » · « jusqu'à 10 personnes d'une même
+     structure » · « toute la structure, usage interne »). La première proposée est
+     sélectionnée.
+   - **Sous le choix de licence**, un champ selon la licence (`05` §5), avec son `label`
+     visible et l'erreur reliée par `aria-describedby` :
+     - individuelle : « Utilisateur de la licence, si ce n'est pas vous (prénom et nom) »,
+       facultatif ;
+     - équipe, entreprise : « SIREN de votre structure (9 chiffres) », obligatoire,
+       `inputmode="numeric"`, contrôlé à la saisie et par le serveur ; puis la ligne « La
+       raison sociale vous sera demandée à l'étape suivante. »
+     Changer de licence garde la saisie de l'autre champ en mémoire, mais seul le champ
+     affiché est envoyé.
+   - **Quatre cases non cochées par défaut** (`05` §9) : CGV, licence (texte selon la
+     licence choisie), accès immédiat, puis recontact (facultative). Bouton **« Acheter et
+     télécharger »** inactif tant que les trois obligatoires ne sont pas cochées
+     (`aria-describedby` vers les cases ; message annoncé si l'on clique quand même).
+     Changer de licence décoche la case licence.
    - Une ligne : « Paiement sécurisé par Stripe · facture envoyée par e-mail · code promo
      accepté à l'étape suivante. »
-   - Une ligne : « Plusieurs équipes ou structures ? [Demander un devis](/contact) »
-     *(validé par Éléonore le 2026-11-04)*.
+   - Une ligne : « Filiales, plusieurs structures ? [Demander un devis](/contact) ».
    - Plus de sélecteur de quantité.
    - **Ressource gratuite** (`access = free`) : à la place de tout ce bloc, « Gratuit » et
      le formulaire de `05` §13.2 (e-mail, prénom, « Vous êtes plutôt… », case Tentacules,
@@ -67,22 +84,23 @@ poulpe de ses bandeaux LinkedIn)*. Le cadrage suit le ratio natif du fichier
   pour ne pas repousser la description hors de l'écran.
 
 ## `/laboratoire/confirmation`
-- Commande déjà enregistrée par le webhook → « Merci », récap et bouton **« Télécharger »**
+- Commande déjà enregistrée par le webhook → « Merci », récap (produit, licence) et bouton **« Télécharger »**
   (décompte partagé avec le mail, cf. `05` §6).
 - Pas encore enregistrée → « Paiement reçu, votre lien de téléchargement arrive par
   e-mail », avec une nouvelle vérification après quelques secondes.
-- Rappel : 3 téléchargements, 7 jours ; facture envoyée par Stripe.
+- Rappel : **un seul téléchargement**, relançable 15 minutes en cas d'échec (enregistrez le fichier ; télécharger ici utilise
+  le lien du mail), 7 jours ; facture envoyée par Stripe.
 
 ## `/laboratoire/telechargement/{token}` (lien du mail)
-- `noindex`, hors sitemap. Nom du produit, téléchargements restants, date limite, bouton
+- `noindex`, hors sitemap. Nom du produit, « un seul téléchargement » (relançable 15 minutes en cas d'échec), date limite, bouton
   « Télécharger » (POST). **Ouvrir la page ne consomme pas d'essai.**
-- Lien expiré, épuisé ou commande remboursée → message clair + lien vers `/contact`
+- Lien expiré, déjà utilisé ou commande remboursée → message clair + lien vers `/contact`
   (« Éléonore vous renverra un lien »).
 
 ## Parcours
-Carte de famille → catalogue filtré → fiche → case de renonciation → **Stripe Checkout**
-(code promo, facturation, achat « pour une organisation ») → `/laboratoire/confirmation`
-(téléchargement immédiat) + mail avec le lien (3 fois, 7 jours) + facture Stripe.
+Carte de famille → catalogue filtré → fiche → licence + cases → **Stripe Checkout**
+(code promo, facturation, raison sociale et SIREN selon la licence) → `/laboratoire/confirmation`
+(téléchargement immédiat) + mail avec le lien (une fois, 7 jours) + facture Stripe.
 
 ## A11y / SEO
 - `h1` = nom du produit. Données structurées `Product` (nom, image, prix, disponibilité).
@@ -95,7 +113,8 @@ Carte de famille → catalogue filtré → fiche → case de renonciation → **
 - Les cartes de famille ne mènent au catalogue que si la vente est ouverte et la famille non
   vide.
 - Filtre par famille fonctionnel sans JavaScript (rendu serveur de `?famille=`).
-- Achat impossible sans la case de renonciation ; mention 293 B présente.
+- Achat impossible sans les trois cases obligatoires ; licence choisie au clavier ; mention 293 B
+  présente.
 - Le fichier se télécharge depuis la confirmation et depuis le mail ; la page de
   téléchargement ne décompte rien à l'affichage.
 - États vide, chargement et erreur gérés. Lighthouse ≥ 95, WCAG 2.2 AA.

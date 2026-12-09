@@ -29,17 +29,22 @@ export default defineEventHandler(async (event) => {
   const db = serverDb();
 
   switch (stripeEvent.type) {
-    case "checkout.session.completed": {
+    // `async_payment_succeeded` : paiement différé enfin réglé (même traitement,
+    // idempotent si la session avait déjà été enregistrée).
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
       const session = stripeEvent.data.object;
-      if (session.payment_status !== "paid") return { received: true }; // rien à faire
+      if (!isSessionPaid(session)) return { received: true }; // en attente : rien à faire
 
       // Le payload webhook ne contient pas les line_items : on récupère la
       // session complète (snapshot fidèle de la commande) avant persistance.
       // Seul `line_items` doit être étendu : `customer_details` et
       // `collected_information.shipping_details` sont inclus par défaut et ne
       // sont PAS expandables (l'API récente rejette `expand: shipping_details`).
+      // Le code promo, lui, n'arrive qu'en id sans expansion : Éléonore a
+      // besoin du code saisi (docs/05 §7). À confirmer en mode test.
       const full = await stripe().checkout.sessions.retrieve(session.id, {
-        expand: ["line_items"],
+        expand: ["line_items", "discounts.promotion_code"],
       });
       await recordCheckoutSession(db, full, resendOrderEmailer());
       return { received: true };

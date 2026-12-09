@@ -2,6 +2,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { contactLeads } from "./contact-leads.ts";
 import { diagnostics } from "./diagnostics.ts";
+import { downloadGrants } from "./download-grants.ts";
 import { newsletterSubscribers } from "./newsletter-subscribers.ts";
 import { orders } from "./orders.ts";
 import { resourceDownloads } from "./resource-downloads.ts";
@@ -70,5 +71,37 @@ describe("schéma app", () => {
     expect(cols).not.toContain("token"); // seule l'empreinte est stockée
     const unique = indexes.find((i) => i.config.name === "resource_downloads_token_ux");
     expect(unique?.config.unique).toBe(true);
+  });
+
+  it("download_grants : jeton unique, un seul téléchargement par défaut, 7 jours (docs/05 §6)", () => {
+    const { schema, columns, indexes } = getTableConfig(downloadGrants);
+    expect(schema).toBe("app");
+    const cols = Object.fromEntries(columns.map((c) => [c.name, c]));
+    expect(Object.keys(cols)).not.toContain("token");
+    expect(Object.keys(cols)).not.toContain("ip");
+    expect(cols.max_downloads?.default).toBe(1);
+    expect(cols.download_count?.default).toBe(0);
+    expect(cols.order_id?.notNull).toBe(true);
+    const unique = indexes.find((i) => i.config.name === "download_grants_token_ux");
+    expect(unique?.config.unique).toBe(true);
+  });
+
+  it("orders garde la preuve de la commande de fichier (docs/05 §6)", () => {
+    const cols = getTableConfig(orders).columns.map((c) => c.name);
+    for (const name of [
+      "licence",
+      "licensee_name",
+      "licensee_org",
+      "licensee_siren",
+      "edition",
+      "cgv_version",
+      "cgv_accepted_at",
+      "licence_ack_at",
+      "withdrawal_waiver_at",
+      "contact_ok",
+      "promotion_code",
+    ]) {
+      expect(cols, name).toContain(name);
+    }
   });
 });

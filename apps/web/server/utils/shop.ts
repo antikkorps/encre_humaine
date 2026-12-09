@@ -1,5 +1,4 @@
 import { readItems, readSingleton } from "@directus/sdk";
-import type Stripe from "stripe";
 import { type ContentPhoto, type FileField, mapPhoto, PHOTO_FIELDS } from "./content/_shared";
 import {
   LAB_PRODUCT_FIELDS,
@@ -10,12 +9,14 @@ import {
   type ProductFamily,
   type ProductFileInfo,
 } from "./lab-product";
+import { buildPriceMap, cheapest, type LicencePrice } from "./shop-prices";
 
 /**
  * Catalogue du Laboratoire — docs/05-shop.md §4, §13. Directus = éditorial et
  * fichier, Stripe = prix. Un outil GRATUIT se montre dès qu'il est publié et
  * doté d'un fichier, sans Stripe et même vente fermée ; un outil PAYANT exige en
- * plus la vente ouverte et un prix actif. Jamais de prix en dur. Les fonctions
+ * plus la vente ouverte (avec CGV prêtes), une édition et au moins un prix de
+ * licence actif. Jamais de prix en dur. Les fonctions
  * de merge sont pures (testables) ; `loadCatalog` orchestre les appels réseau.
  */
 
@@ -31,12 +32,16 @@ export interface CatalogProductInput {
   stripe_product_id: string | null;
   status: string;
   access?: string | null;
+  edition?: string | null;
   family?: unknown; // M2O `lab_families` expansé { slug, title }
   download_file?: unknown; // fichier expansé { id, type, filesize, filename_download }
   images?: Array<{ directus_files_id: FileField }> | string[] | null;
 }
 
-/** Produit exposé au front. Les champs de prix sont `null` pour un gratuit. */
+/**
+ * Produit exposé au front. `prices` : une entrée par licence (vide pour un
+ * gratuit) ; `priceId`/`unitAmount`/`currency` : le moins cher, pour la carte.
+ */
 export interface ShopProduct {
   id: string;
   slug: string;
@@ -50,44 +55,16 @@ export interface ShopProduct {
   family: ProductFamily | null;
   file: ProductFileInfo;
   stripeProductId: string | null;
+  edition: string | null;
+  prices: LicencePrice[];
   priceId: string | null;
   unitAmount: number | null; // centimes
   currency: string | null;
 }
 
-export interface ActivePrice {
-  priceId: string;
-  unitAmount: number;
-  currency: string;
-}
-
-/** `shopEnabled` : la VENTE est-elle ouverte (`shop_page.shop_enabled`) ? */
+/** `shopEnabled` : la vente est-elle ouverte, CGV prêtes (`isSaleOpen`) ? */
 export interface CatalogOptions {
   shopEnabled: boolean;
-}
-
-/**
- * Indexe les prix Stripe actifs par id de produit (produit étendu requis).
- * Ignore : prix inactifs, produits archivés/supprimés, prix sans montant.
- * Premier prix actif retenu par produit (phase 1 : un prix par produit).
- */
-export function buildPriceMap(prices: Stripe.Price[]): Map<string, ActivePrice> {
-  const map = new Map<string, ActivePrice>();
-  for (const price of prices) {
-    if (!price.active || price.unit_amount == null) continue;
-    const product = price.product;
-    if (typeof product === "string") continue; // produit non étendu
-    if ("deleted" in product && product.deleted) continue;
-    if ("active" in product && !product.active) continue;
-    if (!map.has(product.id)) {
-      map.set(product.id, {
-        priceId: price.id,
-        unitAmount: price.unit_amount,
-        currency: price.currency,
-      });
-    }
-  }
-  return map;
 }
 
 /**
@@ -108,18 +85,19 @@ export function productImages(
 export const PRODUCT_IMAGE_FIELDS = { images: [{ directus_files_id: [...PHOTO_FIELDS] }] };
 
 /**
- * Prix à retenir pour un outil : `null` pour un gratuit, le prix actif pour un
- * payant achetable, `undefined` si l'outil ne doit pas être montré (payant sans
- * vente ouverte, sans identifiant Stripe ou sans prix actif).
+ * Prix à retenir pour un outil : `[]` pour un gratuit, ses prix de licence pour
+ * un payant achetable, `undefined` si l'outil ne doit pas être montré (payant
+ * sans vente ouverte, sans identifiant Stripe, sans édition ou sans prix).
  */
-export function resolvePrice(
-  product: Pick<CatalogProductInput, "access" | "stripe_product_id">,
-  priceMap: Map<string, ActivePrice>,
+export function resolvePrices(
+  product: Pick<CatalogProductInput, "access" | "stripe_product_id" | "edition">,
+  priceMap: Map<string, LicencePrice[]>,
   { shopEnabled }: CatalogOptions,
-): ActivePrice | null | undefined {
-  if (mapAccess(product.access) === "free") return null;
-  if (!shopEnabled || !product.stripe_product_id) return undefined;
-  return priceMap.get(product.stripe_product_id);
+): LicencePrice[] | undefined {
+  if (mapAccess(product.access) === "free") return [];
+  if (!shopEnabled || !product.stripe_product_id || !product.edition?.trim()) return undefined;
+  const prices = priceMap.get(product.stripe_product_id);
+  return prices?.length ? prices : undefined;
 }
 
 /**
@@ -128,7 +106,7 @@ export function resolvePrice(
  */
 export function mergeCatalog(
   products: CatalogProductInput[],
-  priceMap: Map<string, ActivePrice>,
+  priceMap: Map<string, LicencePrice[]>,
   assetBase: string,
   options: CatalogOptions,
 ): ShopProduct[] {
@@ -137,8 +115,9 @@ export function mergeCatalog(
     if (p.status !== "published") continue; // défense (le token ne voit que published)
     const file = mapProductFile(p.download_file);
     if (!file) continue; // rien à remettre → rien à montrer
-    const price = resolvePrice(p, priceMap, options);
-    if (price === undefined) continue;
+    const prices = resolvePrices(p, priceMap, options);
+    if (prices === undefined) continue;
+    const price = cheapest(prices);
     catalog.push({
       id: p.id,
       slug: p.slug,
@@ -153,6 +132,8 @@ export function mergeCatalog(
       // Format et poids seulement : l'identifiant du fichier reste au serveur.
       file: { format: file.format, size: file.size },
       stripeProductId: price ? p.stripe_product_id : null,
+      edition: price ? (p.edition?.trim() ?? null) : null,
+      prices,
       priceId: price?.priceId ?? null,
       unitAmount: price?.unitAmount ?? null,
       currency: price?.currency ?? null,
@@ -161,12 +142,34 @@ export function mergeCatalog(
   return catalog;
 }
 
-/** La vente est-elle ouverte ? (`shop_page.shop_enabled`) */
+interface SaleSettings {
+  shop_enabled?: boolean | null;
+  cgv_pdf?: unknown;
+  cgv_version?: string | null;
+}
+
+/**
+ * Vente ouverte = interrupteur coché ET CGV prêtes (PDF + version) : on ne vend
+ * pas sans pouvoir prouver quelles CGV ont été acceptées (docs/05 §3).
+ */
+export function isSaleOpen(page: SaleSettings | null | undefined): boolean {
+  return page?.shop_enabled === true && Boolean(page.cgv_pdf) && Boolean(page.cgv_version?.trim());
+}
+
+/** Version des CGV en vigueur, recopiée dans chaque commande (docs/05 §3). */
+export async function readCgvVersion(): Promise<string | null> {
+  const page = (await directusServer().request(
+    readSingleton("shop_page", { fields: ["cgv_version"] }),
+  )) as SaleSettings | null;
+  return page?.cgv_version?.trim() || null;
+}
+
+/** La vente est-elle ouverte ? (`shop_page`, cf. `isSaleOpen`) */
 export async function readShopEnabled(): Promise<boolean> {
   const page = await directusServer().request(
-    readSingleton("shop_page", { fields: ["shop_enabled"] }),
+    readSingleton("shop_page", { fields: ["shop_enabled", "cgv_pdf", "cgv_version"] }),
   );
-  return page?.shop_enabled === true;
+  return isSaleOpen(page as SaleSettings);
 }
 
 /**
@@ -177,7 +180,7 @@ export async function readShopEnabled(): Promise<boolean> {
 export async function activePricesIfNeeded(
   products: Pick<CatalogProductInput, "access" | "stripe_product_id">[],
   shopEnabled: boolean,
-): Promise<Map<string, ActivePrice>> {
+): Promise<Map<string, LicencePrice[]>> {
   const sells = products.some((p) => mapAccess(p.access) === "paid" && p.stripe_product_id);
   if (!shopEnabled || !sells) return new Map();
   try {
@@ -209,6 +212,7 @@ export async function loadCatalog(): Promise<ShopProduct[]> {
           "featured",
           "stripe_product_id",
           "status",
+          "edition",
           PRODUCT_IMAGE_FIELDS,
           ...LAB_PRODUCT_FIELDS,
         ],

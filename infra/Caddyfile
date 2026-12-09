@@ -55,6 +55,9 @@
 # ── Site public (Nuxt/Nitro) ─────────────────────────────────────────────────
 encrehumaine.fr, www.encrehumaine.fr {
 	encode zstd gzip
+	# Routes d'exploitation (renvoi d'un lien…) : appelées depuis le conteneur
+	# web seulement. L'app le vérifie déjà ; Caddy ne les expose pas non plus.
+	respond /api/internal/* 404
 	reverse_proxy web:3000 {
 		# Anti-spoofing du rate-limit : on ÉCRASE l'X-Forwarded-For entrant par
 		# l'IP cliente résolue par Caddy (`{client_ip}`, cf. global `servers`),

@@ -5,12 +5,13 @@
 // (Directus published + prix Stripe actif), sans jamais de prix en dur.
 import type Stripe from "stripe";
 import { describe, expect, it } from "vitest";
-import { buildPriceMap, type CatalogProductInput, mergeCatalog } from "../server/utils/shop";
+import { type CatalogProductInput, isSaleOpen, mergeCatalog } from "../server/utils/shop";
 import {
   mapGameDetails,
   mapProductDetail,
   type ProductDetailInput,
 } from "../server/utils/shop-detail";
+import { buildPriceMap } from "../server/utils/shop-prices";
 
 const ASSET_BASE = "https://cms.example.fr";
 // Ces cas portent sur la VENTE : vente ouverte, outils payants dotés d'un fichier.
@@ -28,6 +29,7 @@ function price(p: {
   id?: string;
   active?: boolean;
   unit_amount?: number;
+  metadata?: Record<string, string>;
   product: unknown;
 }): Stripe.Price {
   return {
@@ -35,6 +37,7 @@ function price(p: {
     unit_amount: 2900,
     currency: "eur",
     id: "price_x",
+    metadata: { licence: "individuelle" },
     ...p,
   } as unknown as Stripe.Price;
 }
@@ -52,6 +55,7 @@ function product(over: Partial<CatalogProductInput>): CatalogProductInput {
     status: "published",
     access: "paid",
     download_file: FILE,
+    edition: "Décembre 2026",
     ...over,
   };
 }
@@ -66,7 +70,52 @@ describe("buildPriceMap", () => {
       price({ id: "p_string", product: "prod_5" }),
     ]);
     expect([...map.keys()]).toEqual(["prod_1"]);
-    expect(map.get("prod_1")).toEqual({ priceId: "p_ok", unitAmount: 2900, currency: "eur" });
+    expect(map.get("prod_1")).toEqual([
+      { priceId: "p_ok", licence: "individuelle", unitAmount: 2900, currency: "eur" },
+    ]);
+  });
+
+  it("un prix par licence, dans l'ordre individuelle → équipe → entreprise (docs/05 §2)", () => {
+    const prod = { id: "prod_1", active: true };
+    const map = buildPriceMap([
+      price({
+        id: "p_ent",
+        unit_amount: 19900,
+        metadata: { licence: "entreprise" },
+        product: prod,
+      }),
+      price({
+        id: "p_ind",
+        unit_amount: 3900,
+        metadata: { licence: "individuelle" },
+        product: prod,
+      }),
+      price({ id: "p_eq", unit_amount: 8900, metadata: { licence: "equipe" }, product: prod }),
+    ]);
+    expect(map.get("prod_1")?.map((p) => p.priceId)).toEqual(["p_ind", "p_eq", "p_ent"]);
+  });
+
+  it("ignore un prix sans licence valide et une licence en double (ambiguë)", () => {
+    const prod = { id: "prod_1", active: true };
+    const map = buildPriceMap([
+      price({ id: "p_none", metadata: {}, product: prod }),
+      price({ id: "p_odd", metadata: { licence: "famille" }, product: prod }),
+      price({ id: "p_eq1", metadata: { licence: "equipe" }, product: prod }),
+      price({ id: "p_eq2", metadata: { licence: "equipe" }, product: prod }),
+      price({ id: "p_ind", metadata: { licence: "individuelle" }, product: prod }),
+    ]);
+    expect(map.get("prod_1")?.map((p) => p.priceId)).toEqual(["p_ind"]);
+  });
+});
+
+describe("isSaleOpen", () => {
+  it("vente ouverte seulement avec le PDF et la version des CGV (docs/05 §3)", () => {
+    const ready = { shop_enabled: true, cgv_pdf: "f-cgv", cgv_version: "1.1" };
+    expect(isSaleOpen(ready)).toBe(true);
+    expect(isSaleOpen({ ...ready, shop_enabled: false })).toBe(false);
+    expect(isSaleOpen({ ...ready, cgv_pdf: null })).toBe(false);
+    expect(isSaleOpen({ ...ready, cgv_version: "  " })).toBe(false);
+    expect(isSaleOpen(null)).toBe(false);
   });
 });
 
@@ -77,6 +126,26 @@ describe("mergeCatalog", () => {
     const out = mergeCatalog([product({})], priceMap, ASSET_BASE, OPEN);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ slug: "jeu", priceId: "p_ok", unitAmount: 2900 });
+  });
+
+  it("expose toutes les licences et, pour la carte, le prix le plus bas", () => {
+    const prod = { id: "prod_1", active: true };
+    const map = buildPriceMap([
+      price({ id: "p_eq", unit_amount: 8900, metadata: { licence: "equipe" }, product: prod }),
+      price({
+        id: "p_ind",
+        unit_amount: 3900,
+        metadata: { licence: "individuelle" },
+        product: prod,
+      }),
+    ]);
+    const [out] = mergeCatalog([product({})], map, ASSET_BASE, OPEN);
+    expect(out?.prices.map((p) => p.licence)).toEqual(["individuelle", "equipe"]);
+    expect(out).toMatchObject({ priceId: "p_ind", unitAmount: 3900, edition: "Décembre 2026" });
+  });
+
+  it("exclut un payant sans édition : la licence porte sur l'édition achetée", () => {
+    expect(mergeCatalog([product({ edition: " " })], priceMap, ASSET_BASE, OPEN)).toEqual([]);
   });
 
   it("exclut un produit sans prix Stripe actif (non achetable)", () => {
@@ -157,7 +226,9 @@ describe("mapGameDetails", () => {
 });
 
 describe("mapProductDetail", () => {
-  const activePrice = { priceId: "price_1", unitAmount: 2900, currency: "eur" };
+  const activePrice = [
+    { priceId: "price_1", licence: "individuelle" as const, unitAmount: 2900, currency: "eur" },
+  ];
   function detail(over: Partial<ProductDetailInput>): ProductDetailInput {
     return { ...product({}), ...over };
   }
@@ -170,6 +241,7 @@ describe("mapProductDetail", () => {
         description: "<p>Règles</p>",
         game_details: [{ label: "Joueurs", value: "3 à 6" }],
         images: [{ directus_files_id: "f1" }],
+        table_of_contents: "1. Cadrer\n2. Agir",
         meta_title: "",
       }),
       activePrice,
@@ -187,6 +259,9 @@ describe("mapProductDetail", () => {
       priceId: "price_1",
       unitAmount: 2900,
       currency: "eur",
+      prices: activePrice,
+      edition: "Décembre 2026",
+      tableOfContents: "1. Cadrer\n2. Agir",
     });
     expect(d.seo.title).toBe("L'Encre Humaine");
     expect(d.seo.description).toBe("Jeux.");

@@ -19,14 +19,7 @@ if (!doc.value) {
 }
 
 const siteName = "L'Encre Humaine";
-const updatedLabel = computed(() => {
-  const iso = doc.value?.updatedAt;
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? null
-    : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-});
+const updatedLabel = computed(() => longDate(doc.value?.updatedAt));
 // Table des matières affichée pour les documents longs.
 const showToc = computed(() => (doc.value?.toc.length ?? 0) >= 3);
 

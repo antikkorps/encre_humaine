@@ -32,3 +32,6 @@ export type NewsletterSubscriber = InferSelectModel<typeof schema.newsletterSubs
 export type NewNewsletterSubscriber = InferInsertModel<typeof schema.newsletterSubscribers>;
 export type ResourceDownload = InferSelectModel<typeof schema.resourceDownloads>;
 export type NewResourceDownload = InferInsertModel<typeof schema.resourceDownloads>;
+export type DownloadGrant = InferSelectModel<typeof schema.downloadGrants>;
+export type NewDownloadGrant = InferInsertModel<typeof schema.downloadGrants>;
+export type Licence = (typeof schema.licenceEnum.enumValues)[number];

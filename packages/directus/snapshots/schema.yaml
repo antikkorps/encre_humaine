@@ -22712,7 +22712,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 9
+      sort: 11
       special:
         - files
       translations: null
@@ -22751,7 +22751,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 10
+      sort: 12
       special:
         - cast-json
       translations: null
@@ -22807,7 +22807,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 11
+      sort: 13
       special: null
       translations: null
       validation: null
@@ -22847,7 +22847,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 12
+      sort: 14
       special:
         - cast-boolean
       translations: null
@@ -22889,7 +22889,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 13
+      sort: 15
       special:
         - alias
         - no-data
@@ -22914,7 +22914,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 14
+      sort: 16
       special: null
       translations: null
       validation: null
@@ -22954,7 +22954,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 15
+      sort: 17
       special: null
       translations: null
       validation: null
@@ -22994,7 +22994,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 16
+      sort: 18
       special:
         - file
       translations: null
@@ -23035,7 +23035,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 17
+      sort: 19
       special:
         - cast-boolean
       translations: null
@@ -23091,7 +23091,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 18
+      sort: 20
       special: null
       translations: null
       validation: null
@@ -23131,7 +23131,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 19
+      sort: 21
       special: null
       translations: null
       validation: null
@@ -23171,7 +23171,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 20
+      sort: 22
       special:
         - date-created
       translations: null
@@ -23212,7 +23212,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 21
+      sort: 23
       special:
         - date-updated
       translations: null
@@ -23253,7 +23253,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 22
+      sort: 24
       special:
         - user-created
       translations: null
@@ -23294,7 +23294,7 @@ fields:
       readonly: true
       required: false
       searchable: true
-      sort: 23
+      sort: 25
       special:
         - user-updated
       translations: null
@@ -23456,6 +23456,92 @@ fields:
       has_auto_increment: false
       foreign_key_table: directus_files
       foreign_key_column: id
+  - collection: products
+    field: edition
+    type: string
+    meta:
+      collection: products
+      conditions: null
+      display: null
+      display_options: null
+      field: edition
+      group: null
+      hidden: false
+      interface: input
+      note: >-
+        Produit payant : l'édition vendue (ex. « Décembre 2026 »), obligatoire
+        pour être en vente. Recopiée dans chaque commande : la licence porte sur
+        l'édition achetée.
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 9
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: edition
+      table: products
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: products
+    field: table_of_contents
+    type: text
+    meta:
+      collection: products
+      conditions: null
+      display: null
+      display_options: null
+      field: table_of_contents
+      group: null
+      hidden: false
+      interface: input-multiline
+      note: >-
+        Sommaire détaillé, affiché sur la fiche (une ligne par entrée). Le
+        nombre de pages et le logiciel nécessaire vont dans « Ce que contient
+        l'outil ».
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 10
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: table_of_contents
+      table: products
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
   - collection: products_files
     field: id
     type: integer
@@ -26096,7 +26182,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 31
+      sort: 36
       special:
         - alias
         - no-data
@@ -26121,7 +26207,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 32
+      sort: 37
       special: null
       translations: null
       validation: null
@@ -26161,7 +26247,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 33
+      sort: 38
       special: null
       translations: null
       validation: null
@@ -26201,7 +26287,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 34
+      sort: 39
       special:
         - file
       translations: null
@@ -26242,7 +26328,7 @@ fields:
       readonly: false
       required: false
       searchable: true
-      sort: 35
+      sort: 40
       special:
         - cast-boolean
       translations: null
@@ -27438,6 +27524,205 @@ fields:
       width: full
     schema:
       name: free_mail_body
+      table: shop_page
+      data_type: text
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: shop_page
+    field: paid_divider
+    type: alias
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: paid_divider
+      group: null
+      hidden: false
+      interface: presentation-divider
+      note: null
+      options:
+        title: 'Vente : CGV et mail de confirmation'
+      readonly: false
+      required: false
+      searchable: true
+      sort: 31
+      special:
+        - alias
+        - no-data
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+  - collection: shop_page
+    field: cgv_pdf
+    type: uuid
+    meta:
+      collection: shop_page
+      conditions: null
+      display: related-values
+      display_options:
+        template: '{{filename_download}}'
+      field: cgv_pdf
+      group: null
+      hidden: false
+      interface: file
+      note: >-
+        Le PDF des CGV en vigueur, à ranger dans le dossier « Produits ». Joint
+        à chaque mail de confirmation d'achat. Sans ce PDF ou sans sa version,
+        rien n'est en vente.
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 32
+      special:
+        - file
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: cgv_pdf
+      table: shop_page
+      data_type: uuid
+      default_value: null
+      max_length: null
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: directus_files
+      foreign_key_column: id
+  - collection: shop_page
+    field: cgv_version
+    type: string
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: cgv_version
+      group: null
+      hidden: false
+      interface: input
+      note: >-
+        Numéro de version du PDF ci-dessus (ex. « 1.1 »). Enregistré avec chaque
+        commande : à changer en même temps que le PDF.
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 33
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: half
+    schema:
+      name: cgv_version
+      table: shop_page
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: shop_page
+    field: paid_mail_subject
+    type: string
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: paid_mail_subject
+      group: null
+      hidden: false
+      interface: input
+      note: >-
+        Objet du mail de confirmation d'achat. Repères : {prénom}, {document},
+        {licence}. Vide = « Votre commande : {document} »
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 34
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: paid_mail_subject
+      table: shop_page
+      data_type: character varying
+      default_value: null
+      max_length: 255
+      numeric_precision: null
+      numeric_scale: null
+      is_nullable: true
+      is_unique: false
+      is_indexed: false
+      is_primary_key: false
+      is_generated: false
+      generation_expression: null
+      has_auto_increment: false
+      foreign_key_table: null
+      foreign_key_column: null
+  - collection: shop_page
+    field: paid_mail_body
+    type: text
+    meta:
+      collection: shop_page
+      conditions: null
+      display: null
+      display_options: null
+      field: paid_mail_body
+      group: null
+      hidden: false
+      interface: input-multiline
+      note: >-
+        Texte d'accueil du mail d'achat, au-dessus du récapitulatif. Repères :
+        {prénom}, {document}, {licence}. **gras** et [texte](/lien) acceptés. Le
+        récapitulatif, le bouton, la licence, les cases cochées, les CGV jointes
+        et la signature s'ajoutent tout seuls. Vide = texte par défaut
+      options: null
+      readonly: false
+      required: false
+      searchable: true
+      sort: 35
+      special: null
+      translations: null
+      validation: null
+      validation_message: null
+      width: full
+    schema:
+      name: paid_mail_body
       table: shop_page
       data_type: text
       default_value: null
@@ -30063,6 +30348,27 @@ relations:
       foreign_key_table: directus_files
       foreign_key_column: id
       constraint_name: shop_page_manifesto_image_foreign
+      on_update: NO ACTION
+      on_delete: SET NULL
+  - collection: shop_page
+    field: cgv_pdf
+    related_collection: directus_files
+    meta:
+      junction_field: null
+      many_collection: shop_page
+      many_field: cgv_pdf
+      one_allowed_collections: null
+      one_collection: directus_files
+      one_collection_field: null
+      one_deselect_action: nullify
+      one_field: null
+      sort_field: null
+    schema:
+      table: shop_page
+      column: cgv_pdf
+      foreign_key_table: directus_files
+      foreign_key_column: id
+      constraint_name: shop_page_cgv_pdf_foreign
       on_update: NO ACTION
       on_delete: SET NULL
   - collection: site_settings

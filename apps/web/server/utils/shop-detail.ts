@@ -19,18 +19,18 @@ import {
   type ProductFileRef,
 } from "./lab-product";
 import {
-  type ActivePrice,
   activePricesIfNeeded,
   type CatalogProductInput,
   PRODUCT_IMAGE_FIELDS,
   productImages,
   readShopEnabled,
-  resolvePrice,
+  resolvePrices,
 } from "./shop";
+import { cheapest, type LicencePrice } from "./shop-prices";
 
 /**
  * Fiche d'un outil du Laboratoire — docs/06-boutique.md §`/laboratoire/{slug}`.
- * Mêmes règles de disponibilité que le catalogue (`resolvePrice`) : un gratuit
+ * Mêmes règles de disponibilité que le catalogue (`resolvePrices`) : un gratuit
  * s'affiche sans Stripe, un payant seulement vente ouverte et prix actif.
  */
 
@@ -43,6 +43,7 @@ export interface ProductGameDetail {
 /** Champs Directus de la fiche (catalogue + éditorial détaillé + SEO). */
 export interface ProductDetailInput extends CatalogProductInput {
   game_details?: unknown; // répéteur { label, value }
+  table_of_contents?: string | null;
   meta_title?: string | null;
   meta_description?: string | null;
   og_image?: FileField;
@@ -64,7 +65,11 @@ export interface ProductDetail {
   access: ProductAccess;
   family: ProductFamily | null;
   file: ProductFileInfo;
-  priceId: string | null;
+  /** Une entrée par licence proposée (vide pour un gratuit). */
+  prices: LicencePrice[];
+  edition: string | null;
+  tableOfContents: string | null;
+  priceId: string | null; // le moins cher (repli d'affichage)
   unitAmount: number | null; // centimes (Stripe)
   currency: string | null;
   seo: ContentSeo;
@@ -80,15 +85,16 @@ export function mapGameDetails(raw: unknown): ProductGameDetail[] {
     .filter((d) => d.label !== "" || d.value !== "");
 }
 
-/** Compose la fiche (pur ; `sanitize` injecté). `price` = `null` pour un gratuit. */
+/** Compose la fiche (pur ; `sanitize` injecté). `prices` = `[]` pour un gratuit. */
 export function mapProductDetail(
   raw: ProductDetailInput,
-  price: ActivePrice | null,
+  prices: LicencePrice[],
   file: ProductFileInfo,
   settings: RawSiteDefaults,
   assetBase: string,
   sanitize: Sanitize,
 ): ProductDetail {
+  const price = cheapest(prices);
   return {
     id: raw.id,
     slug: raw.slug,
@@ -103,6 +109,9 @@ export function mapProductDetail(
     family: mapFamily(raw.family),
     // Format et poids seulement : l'identifiant du fichier reste au serveur.
     file: { format: file.format, size: file.size },
+    prices,
+    edition: price ? (raw.edition?.trim() ?? null) : null,
+    tableOfContents: raw.table_of_contents?.trim() || null,
     priceId: price?.priceId ?? null,
     unitAmount: price?.unitAmount ?? null,
     currency: price?.currency ?? null,
@@ -117,6 +126,8 @@ const DETAIL_FIELDS = [
   "tagline",
   "description",
   "game_details",
+  "edition",
+  "table_of_contents",
   "audience",
   "featured",
   "stripe_product_id",
@@ -151,8 +162,8 @@ export async function loadProductDetail(slug: string): Promise<ProductDetail | n
 
   const shopEnabled = mapAccess(product.access) === "paid" ? await readShopEnabled() : false;
   const priceMap = await activePricesIfNeeded([product], shopEnabled);
-  const price = resolvePrice(product, priceMap, { shopEnabled });
-  if (price === undefined) return null;
+  const prices = resolvePrices(product, priceMap, { shopEnabled });
+  if (prices === undefined) return null;
 
   const settings = (await directusServer().request(
     readSingleton("site_settings", {
@@ -160,7 +171,7 @@ export async function loadProductDetail(slug: string): Promise<ProductDetail | n
     }),
   )) as unknown as RawSiteDefaults;
   const assetBase = useRuntimeConfig().public.directusPublicUrl;
-  return mapProductDetail(product, price, file, settings, assetBase, sanitizeRichText);
+  return mapProductDetail(product, prices, file, settings, assetBase, sanitizeRichText);
 }
 
 /** Ressource gratuite prête à être remise : nom affiché + fichier (serveur seulement). */

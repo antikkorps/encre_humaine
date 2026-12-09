@@ -547,6 +547,8 @@ export interface Products {
   access: string;
   family: string | LabFamilies | null;
   download_file: string | DirectusFile | null;
+  edition: string | null;
+  table_of_contents: string | null;
 }
 
 export interface ProductsFiles {
@@ -644,6 +646,10 @@ export interface ShopPage {
   newsletter_body: string | null;
   free_mail_subject: string | null;
   free_mail_body: string | null;
+  cgv_pdf: string | DirectusFile | null;
+  cgv_version: string | null;
+  paid_mail_subject: string | null;
+  paid_mail_body: string | null;
 }
 
 export interface SiteSettings {

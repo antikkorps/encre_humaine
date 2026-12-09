@@ -1,7 +1,7 @@
 import { boolean, index, integer, jsonb, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { createdAt, primaryId, updatedAt } from "./_helpers.ts";
 import { app } from "./_schema.ts";
-import { fulfillmentStatusEnum, orderStatusEnum } from "./enums.ts";
+import { fulfillmentStatusEnum, licenceEnum, orderStatusEnum } from "./enums.ts";
 
 /**
  * Table `orders` — miroir des commandes Stripe. docs/01-data-model.md §5.
@@ -58,6 +58,21 @@ export const orders = app.table(
     fulfillmentStatus: fulfillmentStatusEnum("fulfillment_status").notNull().default("pending"),
     trackingNumber: text("tracking_number"),
     fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
+
+    // Preuve d'une commande de fichier (CGV art. 3 et 12, docs/05-shop.md §6),
+    // gardée 10 ans avec la commande. Nullable : les commandes d'avant la vente
+    // de fichiers n'en ont pas ; le webhook les renseigne toujours pour un fichier.
+    licence: licenceEnum("licence"),
+    licenseeName: text("licensee_name"), // licence individuelle ; NULL = l'acheteur
+    licenseeOrg: text("licensee_org"), // raison sociale saisie chez Stripe
+    licenseeSiren: text("licensee_siren"), // 9 chiffres, contrôlé avant paiement
+    edition: text("edition"),
+    cgvVersion: text("cgv_version"),
+    cgvAcceptedAt: timestamp("cgv_accepted_at", { withTimezone: true }),
+    licenceAckAt: timestamp("licence_ack_at", { withTimezone: true }),
+    withdrawalWaiverAt: timestamp("withdrawal_waiver_at", { withTimezone: true }),
+    contactOk: boolean("contact_ok").notNull().default(false),
+    promotionCode: text("promotion_code"),
 
     createdAt: createdAt(),
     updatedAt: updatedAt(),
