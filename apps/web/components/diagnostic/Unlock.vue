@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Encart de déblocage du rapport (docs/11-diagnostics.md §Parcours) : email,
-// consentement OBLIGATOIRE non coché, newsletter FACULTATIVE non cochée,
-// Turnstile. Le serveur recalcule le résultat, enregistre, envoie l'email et
+// consentement OBLIGATOIRE non coché, newsletter et recontact FACULTATIFS non
+// cochés, Turnstile. Le serveur recalcule le résultat, enregistre, envoie l'email et
 // renvoie le jeton du lien de rapport.
 import { type Answers, SENSITIVE_ANSWERS } from "@encre/shared/diagnostics";
 import type { DiagnosticContent } from "~/types/content";
@@ -13,6 +13,7 @@ const route = useRoute();
 const email = ref("");
 const consent = ref(false);
 const newsletter = ref(false);
+const contact = ref(false);
 const website = ref(""); // honeypot
 const error = ref("");
 const pending = ref(false);
@@ -50,6 +51,7 @@ async function submit() {
         email: email.value.trim(),
         consentReport: consent.value,
         consentNewsletter: newsletter.value,
+        consentContact: contact.value,
         source: typeof route.query.source === "string" ? route.query.source : undefined,
         turnstileToken: token.value,
         website: website.value,
@@ -90,6 +92,10 @@ async function submit() {
     <label class="mt-3 flex items-start gap-3 text-sm leading-relaxed text-ink/80">
       <input v-model="newsletter" type="checkbox" class="mt-1 h-4 w-4 flex-none accent-teal-700" />
       <span>{{ unlock.newsletter }}</span>
+    </label>
+    <label class="mt-3 flex items-start gap-3 text-sm leading-relaxed text-ink/80">
+      <input v-model="contact" type="checkbox" class="mt-1 h-4 w-4 flex-none accent-teal-700" />
+      <span>{{ unlock.contact }}</span>
     </label>
     <input v-model="website" type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
     <div ref="turnstileEl" class="mt-4 min-h-[65px]" />

@@ -37,6 +37,15 @@ describe("mergeTexts", () => {
     expect(merged.messages.same_direction).toBe("Même cap.");
   });
 
+  it("case recontact : libellé de l'admin sinon référence, pour les deux diagnostics", () => {
+    expect(mergeTexts(B2B_TEXTS, { contact_label: "Rappelez-moi." }).unlock.contact).toBe(
+      "Rappelez-moi.",
+    );
+    for (const base of [B2B_TEXTS, B2C_TEXTS]) {
+      expect(mergeTexts(base, {}).unlock.contact).toMatch(/recontacte au sujet de ce diagnostic/);
+    }
+  });
+
   it("textes d'invitation au diagnostic (offres, hubs) : admin sinon référence", () => {
     const merged = mergeTexts(B2C_TEXTS, { promo_title: "Lequel choisir ?", promo_label: " " });
     expect(merged.promo.title).toBe("Lequel choisir ?");

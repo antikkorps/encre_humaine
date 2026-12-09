@@ -1,0 +1,1 @@
+ALTER TABLE "app"."diagnostics" ADD COLUMN "consent_contact" boolean DEFAULT false NOT NULL;

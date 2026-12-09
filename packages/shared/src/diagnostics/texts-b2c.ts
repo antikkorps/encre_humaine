@@ -205,6 +205,7 @@ export const B2C_TEXTS: DiagnosticTexts = {
     consent:
       "J’accepte de recevoir mon rapport par email, conformément à la politique de confidentialité.",
     newsletter: "Je souhaite aussi recevoir Les Tentacules, la newsletter (facultatif).",
+    contact: "J’accepte qu’Éléonore me recontacte au sujet de ce diagnostic (facultatif).",
     button: "Débloquer mon rapport",
   },
   emailSubject: "Votre point sur votre projet professionnel",

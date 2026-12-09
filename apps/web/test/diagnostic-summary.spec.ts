@@ -90,12 +90,14 @@ describe("renderDiagnosticOwnerEmail", () => {
       reportUrl: "https://encrehumaine.fr/diagnostic/rapport/abc",
       source: "linkedin",
       consentNewsletter: true,
+      consentContact: true,
     });
     expect(mail.subject).toBe("Nouveau diagnostic RH — drh@exemple.fr");
     expect(mail.text).toContain("RÉSUMÉ");
     expect(mail.text).toContain("https://encrehumaine.fr/diagnostic/rapport/abc");
     expect(mail.text).toContain("Source : linkedin");
     expect(mail.text).toContain("Newsletter : oui");
+    expect(mail.text).toContain("Accepte d'être recontacté·e : oui");
   });
 
   it("B2C : objet « projet », pas de ligne source vide", () => {
@@ -106,9 +108,11 @@ describe("renderDiagnosticOwnerEmail", () => {
       reportUrl: "https://encrehumaine.fr/diagnostic/rapport/x",
       source: null,
       consentNewsletter: false,
+      consentContact: false,
     });
     expect(mail.subject).toBe("Nouveau diagnostic projet — p@exemple.fr");
     expect(mail.text).not.toContain("Source");
     expect(mail.text).toContain("Newsletter : non");
+    expect(mail.text).toContain("Accepte d'être recontacté·e : non");
   });
 });

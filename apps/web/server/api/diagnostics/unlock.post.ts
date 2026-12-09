@@ -93,6 +93,7 @@ async function persist(
       email: payload.email,
       consentReport: true,
       consentNewsletter: payload.consentNewsletter,
+      consentContact: payload.consentContact,
       consentTextVersion: consentVersion(content.texts.unlock.consent),
       answers: prepared.answers,
       summary,
@@ -141,6 +142,7 @@ async function sendOwnerCopyBestEffort(
       reportUrl,
       source: payload.source ?? null,
       consentNewsletter: payload.consentNewsletter,
+      consentContact: payload.consentContact,
     });
     await sendDiagnosticOwnerCopy({ replyTo: payload.email, ...mail });
   } catch (err) {

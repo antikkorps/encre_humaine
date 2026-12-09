@@ -232,6 +232,7 @@ export interface DiagnosticB2b {
   promo_body: string | null;
   promo_label: string | null;
   promo_hub_label: string | null;
+  contact_label: string | null;
 }
 
 export interface DiagnosticB2c {
@@ -256,6 +257,7 @@ export interface DiagnosticB2c {
   promo_body: string | null;
   promo_label: string | null;
   promo_hub_label: string | null;
+  contact_label: string | null;
 }
 
 export interface Diagnostics {
@@ -274,6 +276,7 @@ export interface Diagnostics {
   report_token_hash: string;
   updated_at: string;
   summary: string | null;
+  consent_contact: boolean;
 }
 
 export interface FaqItems {

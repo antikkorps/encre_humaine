@@ -103,6 +103,7 @@ const DIAGNOSTICS: AppTable = {
     answers: { name: "Réponses (codes techniques)", width: "full", interface: "input-code" },
     booking_clicked_at: { name: "A cliqué sur le rendez-vous le", width: "half" },
     consent_newsletter: { name: "Newsletter demandée", width: "half" },
+    consent_contact: { name: "Accepte d'être recontacté·e", width: "half" },
     consent_report: { name: "Consentement rapport", width: "half" },
     consent_text_version: { name: "Version du consentement", width: "half" },
     source: { name: "Source du lien", width: "half" },

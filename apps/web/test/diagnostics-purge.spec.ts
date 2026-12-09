@@ -16,11 +16,12 @@ import {
 } from "../server/utils/diagnostics";
 
 // 0000 crée le schéma `app` et l'enum `lead_status` ; 0004 la table, 0006 le
-// résumé lisible. Les GRANT (0005) visent un rôle absent de PGlite et sont ignorés.
+// résumé lisible, 0009 la case recontact. Les GRANT (0005) visent un rôle absent de PGlite et sont ignorés.
 const MIGRATIONS = [
   "0000_messy_yellowjacket.sql",
   "0004_diagnostics.sql",
   "0006_diagnostics_summary.sql",
+  "0009_diagnostics_consent_contact.sql",
 ].map((file) => fileURLToPath(new URL(`../../../packages/db/migrations/${file}`, import.meta.url)));
 
 describe("purge RGPD des diagnostics", () => {

@@ -33,6 +33,15 @@ describe("DiagnosticUnlockSchema", () => {
     expect(v.safeParse(DiagnosticUnlockSchema, { ...valid, ...patch }).success).toBe(false);
   });
 
+  it("case recontact facultative : absente = non, cochée = oui", () => {
+    const absent = v.safeParse(DiagnosticUnlockSchema, valid);
+    expect(absent.success && absent.output.consentContact).toBe(false);
+    const ticked = v.safeParse(DiagnosticUnlockSchema, { ...valid, consentContact: true });
+    expect(ticked.success && ticked.output.consentContact).toBe(true);
+    const bad = v.safeParse(DiagnosticUnlockSchema, { ...valid, consentContact: "oui" });
+    expect(bad.success).toBe(false);
+  });
+
   it("borne la source du lien (lettres, chiffres, tirets) et l'ignore sinon", () => {
     const ok = v.safeParse(DiagnosticUnlockSchema, { ...valid, source: "email-dirigeants_oct" });
     expect(ok.success && ok.output.source).toBe("email-dirigeants_oct");

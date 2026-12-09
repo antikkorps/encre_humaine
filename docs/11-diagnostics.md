@@ -21,7 +21,7 @@ Un texte manquant dans Directus ne casse pas la page : le loader retombe, clé p
 2. Une question par écran, barre de progression, « Question X sur 12 », bouton Retour (réponses conservées).
 3. Oui / En partie / Non et situations : validation au clic. Menus : bouton « Continuer », choix obligatoire.
 4. Résultat : scores et niveaux visibles **sans condition** ; détail (conseils, offres, RDV) flouté sous un encart de déblocage.
-5. Encart : email (validé), case consentement **obligatoire** non cochée (rapport par email, lien vers `/confidentialite`), case newsletter « Les Tentacules » **facultative** non cochée. Turnstile.
+5. Encart : email (validé), case consentement **obligatoire** non cochée (rapport par email, lien vers `/confidentialite`), case newsletter « Les Tentacules » **facultative** non cochée, case **recontact facultative** non cochée (« J'accepte qu'Éléonore me recontacte au sujet de ce diagnostic », demande d'Éléonore du 2026-12-08, même formule que les ressources gratuites). Turnstile.
 6. Déblocage → rapport complet affiché + email envoyé + URL `/diagnostic/rapport/:token` (lien de l'email ; revenir sur la page garde le rapport débloqué).
 7. L'état du questionnaire en cours vit en mémoire (pas de stockage navigateur) : un rechargement repart de l'intro.
 
@@ -52,6 +52,7 @@ Bouton « Réserver 30 minutes pour en parler » (B2B) / « Réserver ma séance
 | `kind` | `b2b` / `b2c` |
 | `email` | email saisi |
 | `consent_report`, `consent_newsletter`, `consent_text_version` | consentements + version du texte accepté |
+| `consent_contact` | case recontact cochée (booléen, défaut `false` ; migration 0009). Les diagnostics antérieurs restent à `false` : la case n'existait pas |
 | `answers` | jsonb `{ questionId: { answer, points } }` — **sans** la réponse à la Q3 B2C (remplacée par rien) |
 | `scores`, `levels`, `offers` | jsonb recalculés serveur |
 | `source`, `device` | paramètre d'URL `?source=` (borné), type d'appareil (mobile/desktop, dérivé, pas d'UA brut) |
@@ -63,6 +64,7 @@ Bouton « Réserver 30 minutes pour en parler » (B2B) / « Réserver ma séance
 - Conservation **3 ans** après création (aligné sur `contact_leads`), purge par tâche planifiée `diagnostics:purge`.
 - Q3 B2C sensible : aucune trace individuelle ; seul un compteur anonyme d'affichages de l'écran bienveillant (événement Umami sans propriété).
 - Lecture : collection Directus « Diagnostics reçus », même mécanique que « Messages reçus » (docs/09) : contenu en lecture seule, **statut modifiable** (archivage natif Directus) et **suppression autorisée** à l'Éditrice ; export CSV natif de l'admin.
+- Recontact : la case ne déclenche rien, elle s'enregistre et s'affiche (admin « Accepte d'être recontacté·e », copie à Éléonore). Libellé éditable dans l'admin (`contact_label`), texte par défaut dans le code.
 - Newsletter : case cochée → même parcours que l'inscription existante (double opt-in maison, docs/08), jamais d'inscription directe.
 - Anti-abus : au plus un email (rapport + éventuelle confirmation newsletter) par adresse et par diagnostic toutes les 10 minutes, en plus de Turnstile et de la limite par IP. Le rapport reste enregistré et affiché.
 - La réponse sensible ne quitte jamais le navigateur (retirée avant l'envoi) et serait de toute façon ignorée par le serveur. Le lien de rapport ne renvoie pas l'email : il se transfère.
@@ -72,7 +74,7 @@ Bouton « Réserver 30 minutes pour en parler » (B2B) / « Réserver ma séance
 Objet : « Votre diagnostic : [niveau] » (B2B) / « Votre point sur votre projet professionnel » (B2C). Contenu : scores et niveaux, conseils, offre(s), bouton RDV, lien vers le rapport en ligne, signature « Eléonore - L'Encre Humaine » (commune à tous les mails, `05-shop` §13.6). Transférable tel quel (aucun lien personnel autre que le rapport). Pas de lien de désinscription marketing : c'est un email transactionnel demandé ; la newsletter a les siens.
 
 ## Copie à Éléonore (retour du 2026-10-27)
-À chaque déblocage (même règle anti-abus des 10 minutes que le rapport), un email texte part vers `CONTACT_NOTIFY_TO` : objet « Nouveau diagnostic RH|projet — [email] », `reply_to` = la personne, source, newsletter oui/non, lien du rapport, puis le même texte que `summary`. Best-effort : un échec ne touche ni la personne ni l'enregistrement. Pas de PDF (dépendance lourde, moins pratique qu'un mail auquel on répond). Dans l'admin, « Réponses en clair » vient en tête ; `answers` / `result` restent pour l'export (« codes techniques »).
+À chaque déblocage (même règle anti-abus des 10 minutes que le rapport), un email texte part vers `CONTACT_NOTIFY_TO` : objet « Nouveau diagnostic RH|projet — [email] », `reply_to` = la personne, source, newsletter oui/non, **recontact oui/non**, lien du rapport, puis le même texte que `summary`. Best-effort : un échec ne touche ni la personne ni l'enregistrement. Pas de PDF (dépendance lourde, moins pratique qu'un mail auquel on répond). Dans l'admin, « Réponses en clair » vient en tête ; `answers` / `result` restent pour l'export (« codes techniques »).
 
 ## Mesure (Umami, sans cookie)
 Événements : `diagnostic_start`, `diagnostic_complete`, `diagnostic_unlock`, `diagnostic_booking_click`, `diagnostic_care_screen` (compteur anonyme), avec `kind` en propriété (sauf `diagnostic_care_screen`).
