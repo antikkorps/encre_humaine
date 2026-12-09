@@ -79,12 +79,19 @@ export function sessionToOrder(session: Stripe.Checkout.Session): NewOrder {
 
 type Tx = Pick<Database, "insert">;
 
-/** Droit de télécharger le fichier d'une commande de fichier (sinon `null`). */
-async function grantDownload(tx: Tx, order: Order): Promise<OrderDownload | null> {
+/**
+ * Droit de télécharger le fichier d'une commande de fichier (sinon `null`).
+ * Partagé par le webhook et le renvoi d'un lien (docs/05 §6).
+ */
+export async function grantDownload(
+  tx: Tx,
+  order: Order,
+  now = new Date(),
+): Promise<OrderDownload | null> {
   const productId = order.items[0]?.stripeProductId;
   if (!order.licence || !productId) return null;
   const { token, tokenHash } = generateConfirmationToken();
-  const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_MS);
+  const expiresAt = new Date(now.getTime() + DOWNLOAD_TTL_MS);
   await tx
     .insert(downloadGrants)
     .values({ orderId: order.id, stripeProductId: productId, tokenHash, expiresAt });

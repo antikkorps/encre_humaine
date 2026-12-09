@@ -19,7 +19,7 @@ export HOST_DIRECTUS_PORT
         cms-up cms-down cms-logs cms-bootstrap cms-snapshot cms-apply cms-types cms-seed \
         backup-build backup-run restore \
         prod-deploy prod-up prod-cms-recreate prod-ps prod-logs prod-umami-reset prod-umami-audit \
-        prod-backup prod-backup-logs
+        prod-backup prod-backup-logs prod-download-reissue
 
 help: ## Liste les cibles
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -156,3 +156,10 @@ prod-backup: ## PROD : sauvegarde immédiate (pg_dump chiffré → R2) — véri
 
 prod-backup-logs: ## PROD : logs du conteneur backup (cron) — confirme la planification
 	$(PROD_COMPOSE) logs --tail 50 backup
+
+# Renvoi d'un lien de téléchargement (docs/05-shop.md §6) : l'appel part DE
+# L'INTÉRIEUR du conteneur web (seule origine acceptée) ; l'identifiant de
+# commande est en bas du mail « Nouvelle vente » d'Éléonore.
+prod-download-reissue: ## PROD : nouveau lien + mail d'achat renvoyé — ex: make prod-download-reissue ORDER=<id>
+	@test -n "$(ORDER)" || { echo "Usage : make prod-download-reissue ORDER=<identifiant de commande>"; exit 2; }
+	$(PROD_COMPOSE) exec -T -e ORDER='$(ORDER)' web node -e "fetch('http://127.0.0.1:3000/api/internal/download-reissue',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({orderId:process.env.ORDER})}).then(async r=>{console.log(r.status,await r.text());process.exit(r.ok?0:1)}).catch(e=>{console.error(e);process.exit(1)})"

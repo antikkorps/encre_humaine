@@ -302,9 +302,17 @@ renseigne toujours (test Vitest).
 - **Remboursement** (`charge.refunded`) : les droits de la commande deviennent inutilisables
   (le contrôle `paid` du point 2 suffit).
 - **Renvoyer un lien** (mail perdu, lien utilisé, fichier perdu ; CGV art. 6 : « qui lui
-  renvoie un lien ») : script serveur (`make prod-download-reissue
-  ORDER=…`) qui crée un nouveau droit et renvoie le mail. Phase 1, Franck le lance à la
-  demande d'Éléonore.
+  renvoie un lien ») : `make prod-download-reissue ORDER=<id>` (l'identifiant est en bas
+  du mail « Nouvelle vente »). Nouveau droit (un téléchargement, 7 jours) et même mail
+  d'achat renvoyé ; l'ancien droit reste tel quel. Commande payée uniquement. Phase 1,
+  Franck le lance à la demande d'Éléonore.
+  - Mécanisme : `POST /api/internal/download-reissue` `{ orderId }`, appelé **depuis le
+    conteneur web** (`docker compose exec web node -e "fetch('http://127.0.0.1:3000/…')"`).
+    Pas d'authentification publique sur le site : l'endpoint n'accepte que la boucle
+    locale (adresse de socket `127.0.0.1` / `::1`) et répond 404 sinon ; Caddy répond
+    aussi 404 sur `/api/internal/*`. Vérifié sur le serveur de production : appel local
+    accepté, appel par l'adresse réseau refusé (404, rien créé). En `nuxt dev`, le proxy
+    interne masque l'adresse : l'endpoint y refuse tout.
 
 ---
 
