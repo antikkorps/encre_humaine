@@ -77,9 +77,11 @@ export function buildLabSessionParams(input: LabSessionInput): Stripe.Checkout.S
     allow_promotion_codes: true,
     billing_address_collection: "required",
     tax_id_collection: { enabled: true },
-    name_collection: {
-      business: { enabled: price.licence !== "individuelle", optional: false },
-    },
+    // Raison sociale pour les licences d'organisation seulement. Bloc omis pour
+    // l'individuelle : Stripe refuse `optional` à côté de `enabled: false`.
+    ...(price.licence === "individuelle"
+      ? {}
+      : { name_collection: { business: { enabled: true, optional: false } } }),
     automatic_tax: { enabled: vatEnabled },
     invoice_creation: {
       enabled: true,
