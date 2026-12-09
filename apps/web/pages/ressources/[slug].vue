@@ -18,14 +18,7 @@ if (!article.value) {
 }
 
 const siteName = "L'Encre Humaine";
-const publishedLabel = computed(() => {
-  const iso = article.value?.publishedAt;
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? null
-    : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-});
+const publishedLabel = computed(() => longDate(article.value?.publishedAt));
 
 useSeoMeta({
   title: () => `${article.value?.title ?? "Article"} — ${siteName}`,

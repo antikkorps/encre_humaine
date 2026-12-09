@@ -8,13 +8,7 @@ const props = defineProps<{ article: ArticleSummary }>();
 const to = computed(() => `/ressources/${props.article.slug}`);
 
 // Date FR lisible (ex. « 14 mars 2026 ») si fournie.
-const publishedLabel = computed(() => {
-  if (!props.article.publishedAt) return null;
-  const d = new Date(props.article.publishedAt);
-  return Number.isNaN(d.getTime())
-    ? null
-    : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-});
+const publishedLabel = computed(() => longDate(props.article.publishedAt));
 </script>
 
 <template>
