@@ -4,7 +4,8 @@
 // Éléonore dans l'admin, repères {prénom} et {document}, un seul mail pour le
 // téléchargement et la confirmation des Tentacules.
 import { describe, expect, it } from "vitest";
-import { fillFreeMailTemplate, renderFreeDownloadEmail } from "../server/utils/free-download-email";
+import { renderFreeDownloadEmail } from "../server/utils/free-download-email";
+import { fillMailTemplate } from "../server/utils/mail-markup";
 
 const BASE = {
   subjectTemplate: "{prénom}, voici « {document} »",
@@ -17,24 +18,26 @@ const BASE = {
   origin: "https://encrehumaine.fr",
 };
 
-describe("fillFreeMailTemplate", () => {
+describe("fillMailTemplate", () => {
   it("place le prénom et le document", () => {
-    expect(fillFreeMailTemplate("Bonjour {prénom}, voici {document}.", "Camille", "Doc")).toBe(
-      "Bonjour Camille, voici Doc.",
-    );
+    expect(
+      fillMailTemplate("Bonjour {prénom}, voici {document}.", "Camille", { document: "Doc" }),
+    ).toBe("Bonjour Camille, voici Doc.");
   });
 
   it("sans prénom, « Bonjour {prénom}, » devient « Bonjour, »", () => {
-    expect(fillFreeMailTemplate("Bonjour {prénom},", null, "Doc")).toBe("Bonjour,");
-    expect(fillFreeMailTemplate("Bonjour {prénom} !", "  ", "Doc")).toBe("Bonjour !");
+    expect(fillMailTemplate("Bonjour {prénom},", null, { document: "Doc" })).toBe("Bonjour,");
+    expect(fillMailTemplate("Bonjour {prénom} !", "  ", { document: "Doc" })).toBe("Bonjour !");
     // Repère en tête de phrase : pas de virgule orpheline.
-    expect(fillFreeMailTemplate("{prénom}, voici {document}", null, "Doc")).toBe("Voici Doc");
+    expect(fillMailTemplate("{prénom}, voici {document}", null, { document: "Doc" })).toBe(
+      "Voici Doc",
+    );
   });
 
   it("tolère les variantes de saisie du repère", () => {
-    expect(fillFreeMailTemplate("Bonjour {Prénom} / {prenom} / { prénom }", "Al", "D")).toBe(
-      "Bonjour Al / Al / Al",
-    );
+    expect(
+      fillMailTemplate("Bonjour {Prénom} / {prenom} / { prénom }", "Al", { document: "D" }),
+    ).toBe("Bonjour Al / Al / Al");
   });
 });
 
@@ -100,7 +103,9 @@ describe("renderFreeDownloadEmail", () => {
   });
 
   it("un prénom contenant « $& » est repris tel quel, sans réinterprétation", () => {
-    expect(fillFreeMailTemplate("Bonjour {prénom},", "Ma$&", "Doc")).toBe("Bonjour Ma$&,");
-    expect(fillFreeMailTemplate("Voici {document}", null, "Doc $1")).toBe("Voici Doc $1");
+    expect(fillMailTemplate("Bonjour {prénom},", "Ma$&", { document: "Doc" })).toBe(
+      "Bonjour Ma$&,",
+    );
+    expect(fillMailTemplate("Voici {document}", null, { document: "Doc $1" })).toBe("Voici Doc $1");
   });
 });

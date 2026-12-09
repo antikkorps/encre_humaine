@@ -341,6 +341,9 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
   `CGV-L-Encre-Humaine-v{version}.pdf`. Lu **au moment de l'envoi** : la version jointe est
   celle de `cgv_version` recopiée dans la commande, à condition que l'admin n'ait pas
   changé de PDF entre-temps (fenêtre de quelques secondes, acceptée).
+  PDF illisible au moment de l'envoi : le mail part quand même, sans pièce jointe, et la
+  phrase 7 renvoie vers la page `/cgv` (erreur journalisée : renvoyer par
+  `prod-download-reissue`).
 - `reply_to` = adresse de contact d'Éléonore. Envoyé en HTML + texte.
 - Les phrases des cases et les définitions des licences sont **dans le code**
   (`packages/shared`), pas dans l'admin : ce sont des textes contractuels qui ne changent
@@ -355,7 +358,10 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
   `reply_to` = l'acheteur.
 
 ### Les deux
-- Toujours une seule fois par commande (idempotence, `03` §1). Le mail actuel prévu pour
+- Toujours une seule fois par commande (idempotence, `03` §1). Les deux envois sont
+  **indépendants** : l'alerte d'Éléonore part même si le mail de l'acheteur échoue.
+- Nom de produit, raison sociale, code promo… : sans `*` ni crochets (pas de gras ni de
+  lien injectable), parenthèses gardées ; le prénom, lui, est nettoyé comme au §13.6. Le mail actuel prévu pour
   les colis (« Nous revenons vers vous pour l'expédition ») est **remplacé**.
 - Un échec d'envoi n'annule rien : la commande et le droit restent, l'erreur est
   journalisée, le client a son bouton sur la page de confirmation ; renvoi par

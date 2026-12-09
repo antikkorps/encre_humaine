@@ -116,11 +116,19 @@ export async function recordCheckoutSession(
   if (!saved) return { created: false, order: null }; // rejeu : déjà traité
 
   // Best-effort : un échec d'email ne crée pas de doublon ni de 5xx (docs/03 §1).
-  try {
-    await emailer.sendCustomerConfirmation(saved.order, saved.download);
-    await emailer.sendOwnerNotification(saved.order);
-  } catch (err) {
-    console.error(`[stripe/webhook] envoi email commande ${saved.order.id} échoué :`, err);
+  // Envois indépendants : l'alerte d'Éléonore est sa seule trace de la vente,
+  // elle part même si le mail de l'acheteur échoue (renvoi : docs/05 §6).
+  const sent = await Promise.allSettled([
+    emailer.sendCustomerConfirmation(saved.order, saved.download),
+    emailer.sendOwnerNotification(saved.order),
+  ]);
+  for (const result of sent) {
+    if (result.status === "rejected") {
+      console.error(
+        `[stripe/webhook] envoi email commande ${saved.order.id} échoué :`,
+        result.reason,
+      );
+    }
   }
   return { created: true, order: saved.order };
 }

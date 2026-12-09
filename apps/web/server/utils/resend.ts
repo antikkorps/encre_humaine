@@ -1,12 +1,6 @@
-import type { ContactLead, Order } from "@encre/db";
+import type { ContactLead } from "@encre/db";
 import { Resend } from "resend";
-import type { OrderEmailer } from "./orders";
-import {
-  formatAmount,
-  newsletterConfirmationText,
-  orderConfirmationText,
-  orderLines,
-} from "./transactional-email-text";
+import { newsletterConfirmationText } from "./transactional-email-text";
 
 /**
  * Client Resend côté serveur — docs/03-api-contracts.md §1-3.
@@ -28,7 +22,7 @@ export function resend(): Resend {
 }
 
 /** Charge utile d'un envoi (inférée du SDK → pas de type à maintenir à la main). */
-type EmailPayload = Parameters<ReturnType<typeof resend>["emails"]["send"]>[0];
+export type EmailPayload = Parameters<ReturnType<typeof resend>["emails"]["send"]>[0];
 
 /**
  * Envoie un email via Resend en FAISANT REMONTER les erreurs. Indispensable :
@@ -37,7 +31,7 @@ type EmailPayload = Parameters<ReturnType<typeof resend>["emails"]["send"]>[0];
  * succès silencieux. On lève → l'appelant peut retenter / l'API répond en erreur
  * au lieu d'un faux « envoyé » (docs/03 §3.1).
  */
-async function sendEmail(payload: EmailPayload): Promise<void> {
+export async function sendEmail(payload: EmailPayload): Promise<void> {
   const { error } = await resend().emails.send(payload);
   if (error) {
     throw createError({
@@ -140,47 +134,6 @@ export async function sendContactNotification(lead: ContactLead): Promise<void> 
       .filter((line, i) => i < 2 || line !== "")
       .join("\n"),
   });
-}
-
-/**
- * Émetteur d'emails de commande branché sur Resend (docs/03 §1).
- * Contenu transactionnel sobre ; la mise en forme riche viendra avec les
- * templates Phase 2. Les envois sont best-effort (gérés par `recordCheckoutSession`).
- */
-export function resendOrderEmailer(): OrderEmailer {
-  const config = useRuntimeConfig();
-  const from = config.newsletterFrom;
-  const owner = config.contactNotifyTo;
-
-  return {
-    async sendCustomerConfirmation(order: Order) {
-      await sendEmail({
-        from,
-        to: order.email,
-        subject: "Votre commande — L'Encre Humaine",
-        text: orderConfirmationText(order),
-      });
-    },
-
-    async sendOwnerNotification(order: Order) {
-      await sendEmail({
-        from,
-        to: owner,
-        subject: `Nouvelle commande — ${formatAmount(order.amountTotal, order.currency)}`,
-        text: [
-          `Commande ${order.id}`,
-          `Client : ${order.name ?? "—"} <${order.email}>`,
-          "",
-          orderLines(order),
-          "",
-          `Total : ${formatAmount(order.amountTotal, order.currency)}`,
-          order.shipping
-            ? `Livraison : ${[order.shipping.line1, order.shipping.postalCode, order.shipping.city, order.shipping.country].filter(Boolean).join(", ")}`
-            : "Pas d'adresse de livraison.",
-        ].join("\n"),
-      });
-    },
-  };
 }
 
 /**

@@ -130,6 +130,20 @@ describe("webhook Stripe — idempotence (docs/03 §5.1)", () => {
     expect(res.created).toBe(true);
     expect(await db.select().from(orders)).toHaveLength(1);
   });
+
+  it("l'alerte d'Éléonore part même si le mail de l'acheteur échoue (sa seule trace)", async () => {
+    let ownerNotified = false;
+    const failing: OrderEmailer = {
+      async sendCustomerConfirmation() {
+        throw new Error("Resend indisponible");
+      },
+      async sendOwnerNotification() {
+        ownerNotified = true;
+      },
+    };
+    await recordCheckoutSession(db, paidSession("cs_test_owner"), failing);
+    expect(ownerNotified).toBe(true);
+  });
 });
 
 /** Achat d'un fichier : métadonnées posées par `buildLabSessionParams`. */
