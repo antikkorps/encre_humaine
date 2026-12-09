@@ -173,8 +173,8 @@ stripe.checkout.sessions.create({
   billing_address_collection: "required",      // facture : nom + adresse
   tax_id_collection: { enabled: true },        // n° TVA intracommunautaire, facultatif
   name_collection: {                           // raison sociale (CGV art. 5 et 7.2), client de la facture
-    business: { enabled: LICENCE !== "individuelle", optional: false },
-  },
+    business: { enabled: true, optional: false },   // OMIS pour l'individuelle : Stripe refuse
+  },                                                 // `optional` quand `enabled` vaut false
   automatic_tax: { enabled: VAT_ENABLED },     // false en phase 1
   invoice_creation: {
     enabled: true,

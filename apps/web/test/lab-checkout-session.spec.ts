@@ -76,7 +76,9 @@ describe("buildLabSessionParams", () => {
 
   it("individuelle : pas de raison sociale ; utilisateur sur la facture s'il est nommé", () => {
     const named = params({ price: IND, licensee: { licenseeName: "Lou Martin", siren: null } });
-    expect(named.name_collection?.business?.enabled).toBe(false);
+    // Stripe refuse `optional` quand `enabled` vaut false (erreur vue en prod
+    // le 2026-12-09) : pour l'individuelle, on n'envoie pas le bloc du tout.
+    expect(named.name_collection).toBeUndefined();
     expect(named.invoice_creation?.invoice_data?.custom_fields).toContainEqual({
       name: "Utilisateur",
       value: "Lou Martin",
