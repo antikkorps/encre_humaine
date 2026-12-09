@@ -14,6 +14,7 @@ import { generateConfirmationToken } from "../server/utils/newsletter";
 import { type PurchasedFile, startPaidDelivery } from "../server/utils/paid-delivery";
 import {
   consumeGrant,
+  DOWNLOAD_GRACE_MS,
   findGrantBySession,
   findGrantByToken,
   isCheckoutSessionId,
@@ -21,9 +22,11 @@ import {
   releaseGrant,
 } from "../server/utils/paid-download";
 
-const MIGRATIONS = ["0000_messy_yellowjacket.sql", "0010_labo_vente_fichiers.sql"].map((file) =>
-  fileURLToPath(new URL(`../../../packages/db/migrations/${file}`, import.meta.url)),
-);
+const MIGRATIONS = [
+  "0000_messy_yellowjacket.sql",
+  "0010_labo_vente_fichiers.sql",
+  "0011_download_grace.sql",
+].map((file) => fileURLToPath(new URL(`../../../packages/db/migrations/${file}`, import.meta.url)));
 const DAY = 86_400_000;
 
 let pg: PGlite;
@@ -83,15 +86,17 @@ describe("findGrantByToken / findGrantBySession", () => {
 });
 
 describe("consumeGrant", () => {
-  it("un seul téléchargement, même avec deux clics simultanés", async () => {
+  it("deux clics simultanés passent (grâce), puis le lien est grillé", async () => {
     const { token } = await purchase();
     const grant = await findGrantByToken(db, token);
+    const t0 = new Date();
     const results = await Promise.all([
-      consumeGrant(db, grant?.id ?? ""),
-      consumeGrant(db, grant?.id ?? ""),
+      consumeGrant(db, grant?.id ?? "", t0),
+      consumeGrant(db, grant?.id ?? "", t0),
     ]);
-    expect(results.filter(Boolean)).toHaveLength(1);
-    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 0, usable: false });
+    expect(results).toEqual([true, true]);
+    const after = new Date(t0.getTime() + DOWNLOAD_GRACE_MS + 1);
+    expect(await findGrantByToken(db, token, after)).toMatchObject({ remaining: 0, usable: false });
   });
 
   it("refuse après 7 jours et après remboursement", async () => {
@@ -112,6 +117,51 @@ describe("consumeGrant", () => {
     expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 1, usable: true });
     await releaseGrant(db, grant?.id ?? ""); // jamais en dessous de zéro
     expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 1 });
+  });
+});
+
+describe("15 minutes de grâce après le premier téléchargement", () => {
+  const MINUTE = 60_000;
+
+  it("le lien se relance pendant 15 minutes, puis il est grillé", async () => {
+    const { token } = await purchase();
+    const grant = await findGrantByToken(db, token);
+    const t0 = new Date();
+    expect(await consumeGrant(db, grant?.id ?? "", t0)).toBe(true);
+    const later = new Date(t0.getTime() + 10 * MINUTE);
+    expect(await findGrantByToken(db, token, later)).toMatchObject({ remaining: 0, usable: true });
+    expect(await consumeGrant(db, grant?.id ?? "", later)).toBe(true);
+    const tooLate = new Date(t0.getTime() + 16 * MINUTE);
+    expect(await findGrantByToken(db, token, tooLate)).toMatchObject({ usable: false });
+    expect(await consumeGrant(db, grant?.id ?? "", tooLate)).toBe(false);
+  });
+
+  it("la grâce compte depuis le PREMIER téléchargement, pas depuis le dernier", async () => {
+    const { token } = await purchase();
+    const grant = await findGrantByToken(db, token);
+    const t0 = new Date();
+    await consumeGrant(db, grant?.id ?? "", t0);
+    await consumeGrant(db, grant?.id ?? "", new Date(t0.getTime() + 14 * MINUTE));
+    expect(await consumeGrant(db, grant?.id ?? "", new Date(t0.getTime() + 20 * MINUTE))).toBe(
+      false,
+    );
+  });
+
+  it("pas de grâce au-delà des 7 jours ni après remboursement", async () => {
+    const { token } = await purchase({ status: "refunded" });
+    const grant = await findGrantByToken(db, token);
+    expect(await consumeGrant(db, grant?.id ?? "")).toBe(false);
+  });
+
+  it("un essai rendu (rien reçu) efface le début de la grâce", async () => {
+    const { token } = await purchase();
+    const grant = await findGrantByToken(db, token);
+    const t0 = new Date();
+    await consumeGrant(db, grant?.id ?? "", t0);
+    await releaseGrant(db, grant?.id ?? "");
+    // Une heure plus tard, l'essai est intact : il n'a jamais servi.
+    const hourLater = new Date(t0.getTime() + 60 * MINUTE);
+    expect(await consumeGrant(db, grant?.id ?? "", hourLater)).toBe(true);
   });
 });
 
@@ -165,7 +215,7 @@ describe("startPaidDelivery", () => {
     if (!delivery.ok) throw new Error(delivery.reason);
     expect(delivery.product.slug).toBe("kit");
     await delivery.settle(true);
-    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 0, usable: false });
+    expect(await findGrantByToken(db, token)).toMatchObject({ remaining: 0 });
     const [order] = await db.select().from(orders);
     expect(order?.fulfillmentStatus).toBe("delivered");
   });
@@ -203,7 +253,8 @@ describe("startPaidDelivery", () => {
   it("lien déjà utilisé : refus, sans lire le fichier", async () => {
     const { token } = await purchase();
     const grant = await grantOf(token);
-    await consumeGrant(db, grant.id);
+    // Premier téléchargement il y a 20 minutes : la grâce est passée.
+    await consumeGrant(db, grant.id, new Date(Date.now() - 20 * 60_000));
     let fetched = false;
     const fetchFile = async () => {
       fetched = true;

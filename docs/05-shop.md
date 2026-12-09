@@ -231,6 +231,7 @@ facturé, elle apparaît en tête de facture ; la demander deux fois serait inut
 | `token_hash` | text unique | **sha-256 du jeton**, jamais le jeton en clair (même règle que la newsletter) |
 | `max_downloads` | int, défaut **1** | **un seul téléchargement** (décision d'Éléonore, 2026-12-08) ; colonne gardée pour un renvoi ou un changement de règle |
 | `download_count` | int, défaut 0 | |
+| `first_downloaded_at` | timestamptz, nullable | début des **15 minutes de grâce** (migration 0011, décision du 2026-12-09) ; remis à `NULL` si l'essai est rendu |
 | `expires_at` | timestamptz | création + **7 jours** |
 | `created_at`, `updated_at` | timestamptz | |
 
@@ -267,23 +268,33 @@ renseigne toujours (test Vitest).
   téléchargement : enregistrez le fichier sur votre ordinateur » et un bouton. Lien déjà
   utilisé → « Ce fichier a déjà été téléchargé le {date} » et le lien de contact. **Afficher cette page ne consomme rien** : les scanners de
   liens des messageries ne grillent pas le lien.
-- **`POST /api/shop/download/{token}`** (le bouton, un formulaire) :
+- **`POST /api/lab/download/{token}`** (le bouton, un formulaire ; même adresse que le
+  gratuit : l'API cherche d'abord une ressource gratuite, puis un achat) :
   1. Rate-limit.
-  2. `UPDATE download_grants SET download_count = download_count + 1 WHERE token_hash = $1
-     AND download_count < max_downloads AND expires_at > now()` + commande `paid` →
-     `RETURNING`. Atomique : deux clics simultanés ne font qu'un téléchargement.
-  3. Rien de mis à jour → `410` avec un message clair (« lien expiré ou épuisé ») et le
-     lien de contact.
+  2. `UPDATE download_grants SET download_count = download_count + 1, first_downloaded_at
+     = coalesce(first_downloaded_at, now()) WHERE id = $1 AND (download_count <
+     max_downloads OR first_downloaded_at > now() - 15 min) AND expires_at > now()` +
+     commande `paid` → `RETURNING`. Atomique.
+  3. Rien de mis à jour → redirection vers la page (`?erreur=used`), qui dit « déjà
+     téléchargé le {date} » ou « lien expiré » avec le lien de contact (formulaire natif :
+     une erreur brute s'afficherait telle quelle).
   4. Lecture du fichier dans Directus avec le compte serveur, **transmise en flux**
      (`Content-Disposition: attachment; filename="<slug>.<ext>"`). L'URL Directus n'est
      jamais montrée.
-  5. Si la lecture échoue après l'incrément, **ou si la connexion se coupe avant la fin
-     de l'envoi** (flux fermé avant d'être terminé) → décrément : avec un seul essai, un
-     téléchargement interrompu ne doit pas griller le lien. À tester (fin de flux
-     prématurée simulée).
+  5. Si la lecture échoue après l'incrément, ou si la connexion se ferme avant que la
+     réponse soit terminée → décrément (et `first_downloaded_at` remis à `NULL` s'il
+     retombe à zéro).
+  5 bis. **15 minutes de grâce** *(décision du 2026-12-09)* : le serveur ne sait pas ce
+     que le navigateur a réellement reçu. Un fichier de ~800 Ko tient dans les tampons
+     réseau (TCP, Caddy) : la réponse est « terminée » côté Nitro alors que le client
+     peut encore couper (essai réel : 65 Ko reçus sur 630 Ko, compté comme livré). Le
+     point 5 ne couvre donc que les pannes du CMS et les coupures précoces. Pour qu'un
+     téléchargement raté ne coûte pas l'achat, le lien se relance pendant 15 minutes
+     après le **premier** téléchargement, puis il est grillé.
   6. Premier téléchargement réussi → `orders.fulfillment_status = delivered`,
      `fulfilled_at = now()` (signal pour Éléonore).
-- **Page de confirmation** (`/laboratoire/confirmation?session_id=…`) : si la commande
+- **Page de confirmation** (`/laboratoire/confirmation?session_id=…`, données par
+  `GET /api/shop/order?session_id=…`, bouton `POST /api/shop/download?session_id=…`) : si la commande
   existe déjà, elle propose le même bouton, authentifié par `session_id` et décompté sur le
   **même** compteur : télécharger depuis la confirmation **utilise** le lien du mail (dit
   sur la page et dans le mail). Sinon : « votre lien arrive par e-mail ». Le client a son
@@ -313,8 +324,9 @@ Aperçu soumis à Éléonore le 2026-12-08 (page « Mails d'achat, aperçu »).
      « TVA non applicable, art. 293 B du CGI » tant que `!VAT_ENABLED`.
   3. Bouton **« Télécharger mon fichier »** (vers la page de téléchargement) et la règle
      du lien : « Ce lien permet **un seul téléchargement**, jusqu'au {date}. Enregistrez
-     le fichier sur votre ordinateur. Si vous l'avez déjà téléchargé depuis la page de
-     confirmation, ce lien est utilisé. »
+     le fichier sur votre ordinateur. Si le téléchargement échoue, vous pouvez le relancer
+     pendant 15 minutes. Si vous l'avez déjà téléchargé depuis la page de confirmation,
+     ce lien est utilisé. »
   4. Ce que couvre la licence, en une phrase : individuelle → nom de l'utilisateur ;
      équipe → « jusqu'à 10 personnes de {raison sociale} (SIREN …) » ; entreprise →
      « les membres de {raison sociale} ». Renvoi à l'article 7 des CGV.
@@ -453,9 +465,9 @@ dépassera une dizaine de produits.
    rejeu Vitest).
 7. Le jeton en clair n'est jamais stocké ; afficher la page de téléchargement ne décompte
    rien.
-8. **Un seul téléchargement** (test de concurrence), refus après 7 jours, refus après
-   remboursement, essai rendu si la lecture du fichier échoue ou si l'envoi est
-   interrompu.
+8. **Un seul téléchargement**, relançable 15 minutes après le premier (comptées depuis
+   le premier), refus après 7 jours, refus après remboursement, essai rendu si la lecture
+   du fichier échoue ou si la réponse est fermée avant la fin.
 9. Un ZIP ou un PDF du dossier « Produits » n'est **pas** accessible par `/assets/{id}`
    sans authentification (test).
 10. Emails client et Éléonore envoyés une seule fois par commande.
@@ -621,3 +633,8 @@ modifiable dans l'admin ; filiales sur devis ; texte de l'aperçu validé ; case
 (texte validé) et case recontact ajoutées ; SIREN et utilisateur saisis sur la fiche
 produit pour figurer sur la facture ; médiation des CGV gardée telle quelle ; CGV
 corrigées par Éléonore.
+
+**2026-12-09** : le décrément sur coupure ne protège pas l'acheteur (le serveur ne voit
+pas ce que le navigateur reçoit, cf. §6 point 5 bis) → **15 minutes de grâce** après le
+premier téléchargement (choix de Franck). À ajouter par Éléonore à l'art. 6 des CGV :
+« En cas d'échec, le téléchargement peut être relancé pendant 15 minutes. »

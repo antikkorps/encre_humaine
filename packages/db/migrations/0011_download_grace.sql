@@ -1,0 +1,1 @@
+ALTER TABLE "app"."download_grants" ADD COLUMN "first_downloaded_at" timestamp with time zone;

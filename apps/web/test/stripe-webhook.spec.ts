@@ -15,9 +15,11 @@ import { hashToken } from "../server/utils/newsletter";
 import { type OrderEmailer, recordCheckoutSession } from "../server/utils/orders";
 
 // 0000 crée `orders` ; 0010 lui ajoute la preuve des commandes de fichiers.
-const MIGRATIONS = ["0000_messy_yellowjacket.sql", "0010_labo_vente_fichiers.sql"].map((file) =>
-  fileURLToPath(new URL(`../../../packages/db/migrations/${file}`, import.meta.url)),
-);
+const MIGRATIONS = [
+  "0000_messy_yellowjacket.sql",
+  "0010_labo_vente_fichiers.sql",
+  "0011_download_grace.sql",
+].map((file) => fileURLToPath(new URL(`../../../packages/db/migrations/${file}`, import.meta.url)));
 
 let pg: PGlite;
 let db: Database;

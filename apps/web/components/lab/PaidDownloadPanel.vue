@@ -2,6 +2,7 @@
 // Fichier acheté — docs/05-shop.md §6, docs/06 §téléchargement. Un seul
 // téléchargement, partagé entre le lien du mail et la page de confirmation.
 // Afficher ce panneau ne consomme rien : seul le bouton (POST) prend l'essai.
+// Le lien se relance 15 minutes après le premier téléchargement (§6, grâce).
 const props = defineProps<{
   download: {
     expiresAt: string;
@@ -34,6 +35,7 @@ const downloadFileLabel = computed(() => fileLabel(props.download.file));
       <template v-if="fromConfirmation">
         Télécharger ici utilise le lien reçu par e-mail.
       </template>
+      Si le téléchargement échoue, vous pouvez le relancer pendant 15 minutes.
     </p>
     <form :action="action" method="post" class="mt-8">
       <LabDownloadButton :file-label="downloadFileLabel" />

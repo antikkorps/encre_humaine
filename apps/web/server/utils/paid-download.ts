@@ -1,4 +1,4 @@
-import { and, type Database, downloadGrants, eq, gt, isNull, orders, sql } from "@encre/db";
+import { and, type Database, downloadGrants, eq, gt, isNull, or, orders, sql } from "@encre/db";
 import type { LabLicence } from "@encre/shared/validation";
 import { hashToken } from "./newsletter";
 
@@ -19,9 +19,16 @@ export interface GrantView {
   expiresAt: Date;
   /** Premier téléchargement (pour « déjà téléchargé le… ») ; `null` sinon. */
   deliveredAt: Date | null;
-  /** Encore téléchargeable : essai restant, pas expiré, commande payée. */
+  /** Encore téléchargeable : essai restant ou grâce en cours, pas expiré, commande payée. */
   usable: boolean;
 }
+
+/**
+ * Après le premier téléchargement, le lien se relance encore 15 minutes : le
+ * serveur ne peut pas savoir si le navigateur a tout reçu (tampons réseau), un
+ * téléchargement coupé ne doit pas coûter l'achat (décision du 2026-12-09).
+ */
+export const DOWNLOAD_GRACE_MS = 15 * 60_000;
 
 const GRANT_FIELDS = {
   id: downloadGrants.id,
@@ -30,6 +37,7 @@ const GRANT_FIELDS = {
   maxDownloads: downloadGrants.maxDownloads,
   downloadCount: downloadGrants.downloadCount,
   expiresAt: downloadGrants.expiresAt,
+  firstDownloadedAt: downloadGrants.firstDownloadedAt,
   status: orders.status,
   fulfilledAt: orders.fulfilledAt,
   items: orders.items,
@@ -37,8 +45,13 @@ const GRANT_FIELDS = {
 };
 type GrantRow = { [K in keyof typeof GRANT_FIELDS]: (typeof GRANT_FIELDS)[K]["_"]["data"] };
 
+/** Les 15 minutes qui suivent le premier téléchargement. */
+const inGrace = (firstDownloadedAt: Date | null, now: Date) =>
+  firstDownloadedAt !== null && now.getTime() - firstDownloadedAt.getTime() < DOWNLOAD_GRACE_MS;
+
 function toView(row: GrantRow, now: Date): GrantView {
   const remaining = Math.max(0, row.maxDownloads - row.downloadCount);
+  const open = remaining > 0 || inGrace(row.firstDownloadedAt, now);
   return {
     id: row.id,
     orderId: row.orderId,
@@ -48,7 +61,7 @@ function toView(row: GrantRow, now: Date): GrantView {
     remaining,
     expiresAt: row.expiresAt,
     deliveredAt: row.fulfilledAt,
-    usable: remaining > 0 && row.expiresAt > now && row.status === "paid",
+    usable: open && row.expiresAt > now && row.status === "paid",
   };
 }
 
@@ -77,17 +90,26 @@ export const findGrantBySession = (db: Database, sessionId: string, now = new Da
 
 /**
  * Prend l'essai, de façon atomique : deux clics simultanés ne font qu'un
- * téléchargement. Refusé si épuisé, expiré ou si la commande n'est plus payée
- * (remboursement). Renvoie `true` si l'essai est pris.
+ * téléchargement. Refusé si épuisé hors grâce, expiré ou si la commande n'est
+ * plus payée (remboursement). Renvoie `true` si l'essai est pris.
  */
 export async function consumeGrant(db: Database, grantId: string, now = new Date()) {
   const taken = await db
     .update(downloadGrants)
-    .set({ downloadCount: sql`${downloadGrants.downloadCount} + 1`, updatedAt: now })
+    .set({
+      downloadCount: sql`${downloadGrants.downloadCount} + 1`,
+      // Date en texte ISO + cast : postgres-js refuse une Date brute dans un
+      // fragment `sql` (PGlite l'accepte, les tests ne le verraient pas).
+      firstDownloadedAt: sql`coalesce(${downloadGrants.firstDownloadedAt}, ${now.toISOString()}::timestamptz)`,
+      updatedAt: now,
+    })
     .where(
       and(
         eq(downloadGrants.id, grantId),
-        sql`${downloadGrants.downloadCount} < ${downloadGrants.maxDownloads}`,
+        or(
+          sql`${downloadGrants.downloadCount} < ${downloadGrants.maxDownloads}`,
+          gt(downloadGrants.firstDownloadedAt, new Date(now.getTime() - DOWNLOAD_GRACE_MS)),
+        ),
         gt(downloadGrants.expiresAt, now),
         sql`exists (select 1 from ${orders} where ${orders.id} = ${downloadGrants.orderId} and ${orders.status} = 'paid')`,
       ),
@@ -96,11 +118,17 @@ export async function consumeGrant(db: Database, grantId: string, now = new Date
   return taken.length === 1;
 }
 
-/** Rend l'essai : l'envoi a échoué ou a été coupé, le client n'a rien reçu. */
+/**
+ * Rend l'essai : l'envoi a échoué ou a été coupé, le client n'a rien reçu.
+ * Revenu à zéro, le lien n'a jamais servi : la grâce n'a pas commencé.
+ */
 export async function releaseGrant(db: Database, grantId: string): Promise<void> {
   await db
     .update(downloadGrants)
-    .set({ downloadCount: sql`${downloadGrants.downloadCount} - 1` })
+    .set({
+      downloadCount: sql`${downloadGrants.downloadCount} - 1`,
+      firstDownloadedAt: sql`case when ${downloadGrants.downloadCount} = 1 then null else ${downloadGrants.firstDownloadedAt} end`,
+    })
     .where(and(eq(downloadGrants.id, grantId), gt(downloadGrants.downloadCount, 0)));
 }
 

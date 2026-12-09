@@ -23,6 +23,9 @@ export const downloadGrants = app.table(
     // reste pour un renvoi ou un changement de règle sans migration.
     maxDownloads: integer("max_downloads").notNull().default(1),
     downloadCount: integer("download_count").notNull().default(0),
+    // Début des 15 minutes de grâce (docs/05 §6) : le serveur ne peut pas savoir
+    // si le navigateur a tout reçu, le lien se relance donc un court moment.
+    firstDownloadedAt: timestamp("first_downloaded_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

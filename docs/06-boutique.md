@@ -88,11 +88,11 @@ poulpe de ses bandeaux LinkedIn)*. Le cadrage suit le ratio natif du fichier
   (décompte partagé avec le mail, cf. `05` §6).
 - Pas encore enregistrée → « Paiement reçu, votre lien de téléchargement arrive par
   e-mail », avec une nouvelle vérification après quelques secondes.
-- Rappel : **un seul téléchargement** (enregistrez le fichier ; télécharger ici utilise
+- Rappel : **un seul téléchargement**, relançable 15 minutes en cas d'échec (enregistrez le fichier ; télécharger ici utilise
   le lien du mail), 7 jours ; facture envoyée par Stripe.
 
 ## `/laboratoire/telechargement/{token}` (lien du mail)
-- `noindex`, hors sitemap. Nom du produit, « un seul téléchargement », date limite, bouton
+- `noindex`, hors sitemap. Nom du produit, « un seul téléchargement » (relançable 15 minutes en cas d'échec), date limite, bouton
   « Télécharger » (POST). **Ouvrir la page ne consomme pas d'essai.**
 - Lien expiré, déjà utilisé ou commande remboursée → message clair + lien vers `/contact`
   (« Éléonore vous renverra un lien »).
